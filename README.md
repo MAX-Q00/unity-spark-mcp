@@ -1,0 +1,264 @@
+# unity-spark-mcp
+
+> Unofficial community MCP server and CLI for [Unity Spark](https://spark.unity.com) by QuSpace Studios LLC. Not affiliated with, sponsored by, or endorsed by Unity Technologies.
+
+**Let your AI agent build in Unity Spark.** `unity-spark-mcp` connects Cursor, Claude Desktop, Claude Code, Windsurf, and other MCP hosts to your own signed-in Unity Spark browser session, so an agent can create projects, send prompts, import assets, playtest, read the Console, track credits, take screenshots, and record the session.
+
+```bash
+npx -y unity-spark-mcp serve
+```
+
+<!-- DEMO: replace this comment with the demo GIF and YouTube link once the video is published.
+![unity-spark-mcp demo](./docs/demo.gif)
+Watch the full build: YOUTUBE_LINK_HERE
+-->
+
+## Why
+
+- **16 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, and procedure logs.
+- **Works with your own browser.** It attaches to a Chrome, Edge, or Chromium window you already signed in to, over the Chrome DevTools Protocol. It never stores passwords and never reads cookies or tokens.
+- **Built for a moving beta.** Every DOM selector lives in a versioned profile with ordered fallbacks (ARIA role, text, `data-testid`, CSS), so a Spark UI change is a JSON override, not a code change.
+- **Safe auto-approve.** `autoApprove` only clicks short, exact action labels such as `Approve`, `Allow once`, `Run plan`, `Continue`, `Let Spark test it`, and `Let it play`. Chat text that merely mentions those words is ignored.
+- **CLI orchestrator.** Run a multi-phase build from a JSON or YAML manifest: disk-space preflight, recording, asset import, phased prompts with a credit budget, playtests, and a Markdown procedure log.
+- **Recording and redaction.** Crash-safe ffmpeg screen recording on Windows, macOS, and Linux, plus `redact` to blur account details and URL bars before you publish a video.
+
+## Requirements
+
+- Node.js 20 or newer
+- Chrome, Edge, or Chromium, signed in to Unity Spark (closed beta access required)
+- `ffmpeg` on `PATH` for recording, screenshot redaction, and `unity-spark-mcp redact`
+
+## Quickstart
+
+1. Start Chrome or Edge with remote debugging, using a separate profile, then sign in to Unity Spark yourself.
+
+   macOS / Linux:
+
+   ```bash
+   google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.chrome-spark"
+   ```
+
+   Windows (PowerShell):
+
+   ```powershell
+   & "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:USERPROFILE\.chrome-spark"
+   ```
+
+2. Check that the selector profile matches the live UI:
+
+   ```bash
+   npx -y unity-spark-mcp inspect
+   ```
+
+3. Add the server to your MCP host (below).
+
+## MCP configuration
+
+All examples run the published npm package through `npx`, so nothing needs to be installed globally.
+
+### Cursor
+
+`~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
+
+```json
+{
+  "mcpServers": {
+    "unity-spark": {
+      "command": "npx",
+      "args": ["-y", "unity-spark-mcp", "serve"],
+      "env": {
+        "UNITY_SPARK_CDP": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+`claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`):
+
+```json
+{
+  "mcpServers": {
+    "unity-spark": {
+      "command": "npx",
+      "args": ["-y", "unity-spark-mcp", "serve"],
+      "env": {
+        "UNITY_SPARK_CDP": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}
+```
+
+On Windows, if Claude Desktop cannot find `npx`, use `"command": "npx.cmd"`.
+
+### Claude Code
+
+```bash
+claude mcp add unity-spark --env UNITY_SPARK_CDP=http://127.0.0.1:9222 -- npx -y unity-spark-mcp serve
+```
+
+### Windsurf
+
+`~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "unity-spark": {
+      "command": "npx",
+      "args": ["-y", "unity-spark-mcp", "serve"],
+      "env": {
+        "UNITY_SPARK_CDP": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}
+```
+
+### Streamable HTTP (optional)
+
+```bash
+npx -y unity-spark-mcp serve --http 3333
+```
+
+The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
+
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `spark_status` | Connection state, project URL/IDs, Spark version, busy/idle, credits, Console error count |
+| `spark_inspect_ui` | Selector health check, live button/tab dump, suggested selector updates |
+| `spark_list_projects` | List projects on the Home screen |
+| `spark_create_project` | Create a new project |
+| `spark_open_project` | Open a project by name or URL |
+| `spark_import_assets` | Upload local `.glb`, `.fbx`, `.mp3`, `.wav`, `.png`, and similar files into `Assets/` |
+| `spark_send_prompt` | Submit a prompt with `waitForCompletion`, `autoApprove`, `timeoutSec`, `trackCredits` |
+| `spark_stop_agent` | Abort an active generation |
+| `spark_playtest` | Auto playtest or live Play mode with WASD/Space/clicks and screenshots |
+| `spark_get_console` | Structured Console errors, warnings, and logs |
+| `spark_get_credits` | Daily/plan credit parse, session burn history, budget warning |
+| `spark_screenshot` | Viewport or full-editor capture with optional redact boxes |
+| `spark_recorder_start` / `spark_recorder_stop` / `spark_recorder_status` | Crash-safe ffmpeg recorder |
+| `spark_log_procedure` | Append a Markdown procedure transcript entry |
+
+## CLI
+
+```bash
+npx -y unity-spark-mcp serve
+npx -y unity-spark-mcp inspect
+npx -y unity-spark-mcp status
+npx -y unity-spark-mcp prompt "Add five floating platforms the player can jump between."
+npx -y unity-spark-mcp prompt ./prompts/blockout.md --auto-approve
+npx -y unity-spark-mcp import ./assets/hero.glb ./assets/theme.mp3
+npx -y unity-spark-mcp run ./examples/spark-pipeline.json
+npx -y unity-spark-mcp record start
+npx -y unity-spark-mcp record stop
+npx -y unity-spark-mcp redact ./examples/redact-manifest.json
+```
+
+Global flags:
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--cdp <url>` | `http://127.0.0.1:9222` | CDP endpoint of your signed-in browser |
+| `--profile <dir>` | none | Launch a persistent local Chromium profile instead of CDP |
+| `--selectors <path>` | bundled profile | Override the selector profile |
+| `--spark-url <url>` | `https://spark.unity.com` | Unity Spark base URL |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `UNITY_SPARK_CDP` | `http://127.0.0.1:9222` | CDP endpoint |
+| `UNITY_SPARK_PROFILE` | none | Persistent Chromium profile directory |
+| `UNITY_SPARK_SELECTORS_PATH` | bundled profile | Selector override JSON |
+| `UNITY_SPARK_URL` | `https://spark.unity.com` | Unity Spark base URL |
+| `UNITY_SPARK_STATE_DIR` | `~/.unity-spark-mcp` | Local state directory |
+| `UNITY_SPARK_RECORDING_DIR` | `./recordings` | Recording output directory |
+| `UNITY_SPARK_PROCEDURE_LOG` | `./procedure_log.md` | Procedure log path |
+| `UNITY_SPARK_MIN_DISK_BYTES` | 2 GiB | Free-space preflight threshold |
+| `UNITY_SPARK_CREDIT_WARN` | `500` | Credit warning threshold |
+| `UNITY_SPARK_HEADLESS` | unset | Set to `1` to launch the persistent profile headless |
+| `UNITY_SPARK_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` (logs go to stderr) |
+| `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary |
+
+## Selector overrides for Spark beta updates
+
+All DOM/ARIA/Playwright selectors live in [`src/selectors/profiles/default.json`](src/selectors/profiles/default.json). Each UI target has an ordered fallback chain:
+
+1. ARIA role/label
+2. text regex
+3. `data-testid`
+4. CSS fallback
+
+Strict guards keep transcript text from matching action buttons: visibility, bounding box, short-label length, exact labels, and transcript exclusion.
+
+When Unity ships a UI change:
+
+```bash
+npx -y unity-spark-mcp inspect
+```
+
+Copy the missing targets into an override file and pass it back:
+
+```bash
+npx -y unity-spark-mcp --selectors ./examples/selectors.override.json inspect
+```
+
+See [`examples/selectors.override.json`](examples/selectors.override.json).
+
+## Pipeline manifest
+
+[`examples/spark-pipeline.json`](examples/spark-pipeline.json) runs:
+
+1. Disk-space preflight
+2. ffmpeg recording
+3. Asset import
+4. Phased prompts with credit budget cap, auto-approve, auto-playtest, and viewport preview beats
+5. `procedure_log.md`
+6. Recording stop
+
+YAML manifests are also accepted.
+
+## Recording and privacy
+
+The recorder supports:
+
+- Windows `gdigrab` with `h264_nvenc` or `libx264`
+- macOS `avfoundation`
+- Linux `x11grab`
+- custom monitor offset/resolution
+- MKV segmenting
+- disk-space preflight so a low-space drive is never filled
+
+`unity-spark-mcp redact` blurs configured bounding boxes (account emails, org IDs, URL bars) from a recording manifest.
+
+## Browser session safety
+
+- Connects to your signed-in Chromium over CDP, or launches a persistent local profile.
+- Never stores passwords.
+- Never scrapes cookies or tokens.
+- Dismisses non-blocking tooltips with `Escape` / dismiss controls before composer typing.
+- Multi-line prompts use `Shift+Enter`.
+
+## Development
+
+```bash
+git clone https://github.com/MAX-Q00/unity-spark-mcp.git
+cd unity-spark-mcp
+npm install
+npm run typecheck
+npm test
+npm run build
+node dist/cli.js --help
+```
+
+Unit tests mock the Playwright page, so CI does not need a live Unity Spark session.
+
+## Copyright
+
+© 2026 QuSpace Studios LLC. All rights reserved. See [LICENSE](LICENSE).

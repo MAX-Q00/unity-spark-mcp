@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.unity-spark-mcp/
+recordings/
+procedure_log.md
+*.mkv
+*.mp4
+.idea/
+.vscode/
+*.tgz
+LAUNCH_KIT.md

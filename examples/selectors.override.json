@@ -1,0 +1,22 @@
+{
+  "id": "local-override",
+  "sparkVersionHint": "0.1.x",
+  "notes": "Example override: replace only the targets Unity changed.",
+  "targets": {
+    "send": {
+      "description": "Send the current prompt",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Send", "exact": true },
+        { "kind": "css", "css": "button[data-testid='composer-send']" }
+      ],
+      "guards": {
+        "visible": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 16,
+        "exactLabels": ["Send"],
+        "roles": ["button"]
+      }
+    }
+  }
+}

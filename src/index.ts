@@ -1,0 +1,12 @@
+export { loadRuntimeConfig } from "./config.js";
+export { FakeDomDriver, defaultSparkElements } from "./dom/fake-driver.js";
+export { SparkRuntime } from "./spark/runtime.js";
+export { createMcpServer, createSparkRuntime, serveStdio } from "./mcp/server.js";
+export { MCP_TOOL_NAMES, createToolDefinitions, invokeTool } from "./mcp/tools.js";
+export { loadSelectorProfile, loadDefaultProfile, mergeProfiles, parseSelectorProfile } from "./selectors/loader.js";
+export { matchTarget, matchAllTargets, isStrictActionButton, passesGuards } from "./selectors/matcher.js";
+export { parseCredits, creditDelta, budgetWarning } from "./credits/parser.js";
+export { inspectDiskSpace, assertDiskSpace, formatBytes } from "./video/disk.js";
+export { loadManifest, parseManifest } from "./pipeline/manifest.js";
+export { ProcedureLogger } from "./procedure/logger.js";
+export { PACKAGE_NAME, PACKAGE_VERSION } from "./version.js";

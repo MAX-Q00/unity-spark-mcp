@@ -1,0 +1,35 @@
+{
+  "name": "rooftop-courier",
+  "projectName": "Rooftop Courier",
+  "brief": "/new-game a courier on a rooftop city at sunset, jumping between buildings to deliver packages before a timer runs out",
+  "assetsDir": "./assets",
+  "creditBudget": 4000,
+  "creditWarnThreshold": 500,
+  "record": true,
+  "previewEveryPhases": 1,
+  "procedureLog": "./procedure_log.md",
+  "phases": [
+    {
+      "name": "blockout",
+      "prompt": "Build a first playable rooftop course with three gaps, a visible timer, and a delivery goal.",
+      "autoApprove": true,
+      "playtest": true,
+      "screenshot": true,
+      "timeoutSec": 240
+    },
+    {
+      "name": "feel",
+      "prompt": "Make the jump feel snappy, add a short landing recovery, and keep the camera readable while sprinting.",
+      "autoApprove": true,
+      "playtest": true,
+      "screenshot": true
+    },
+    {
+      "name": "polish",
+      "prompt": "Add sunset lighting, package pickup audio, and a simple win screen when three deliveries are complete.",
+      "autoApprove": true,
+      "playtest": true,
+      "screenshot": true
+    }
+  ]
+}

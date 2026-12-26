@@ -1,0 +1,80 @@
+{
+  "name": "unity-spark-mcp",
+  "version": "0.1.0",
+  "description": "Unofficial community MCP server and CLI for Unity Spark by QuSpace Studios LLC — not affiliated with, sponsored by, or endorsed by Unity Technologies.",
+  "keywords": [
+    "unity",
+    "unity-spark",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "modelcontextprotocol",
+    "cli",
+    "playwright",
+    "game-development",
+    "ai-agents",
+    "cursor",
+    "claude",
+    "quspace"
+  ],
+  "author": "QuSpace Studios LLC",
+  "license": "UNLICENSED",
+  "mcpName": "io.github.MAX-Q00/unity-spark-mcp",
+  "homepage": "https://github.com/MAX-Q00/unity-spark-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MAX-Q00/unity-spark-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MAX-Q00/unity-spark-mcp/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "unity-spark-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "examples",
+    "server.json"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node dist/cli.js --help && node dist/cli.js --version",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "commander": "^15.1.0",
+    "playwright": "^1.66.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

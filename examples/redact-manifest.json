@@ -1,0 +1,11 @@
+{
+  "input": "./recordings/spark-session.mkv",
+  "output": "./recordings/spark-session-redacted.mkv",
+  "boxes": [
+    { "x": 1100, "y": 0, "width": 340, "height": 48, "label": "account-and-credits" },
+    { "x": 0, "y": 0, "width": 1920, "height": 36, "label": "url-bar" }
+  ],
+  "speedRamps": [
+    { "startSec": 42, "endSec": 70, "speed": 4 }
+  ]
+}

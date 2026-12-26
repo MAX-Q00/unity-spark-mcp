@@ -1,0 +1,54 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MAX-Q00/unity-spark-mcp",
+  "title": "Unity Spark MCP",
+  "description": "Unofficial MCP server to drive Unity Spark: prompt, import assets, playtest, inspect, record.",
+  "repository": {
+    "url": "https://github.com/MAX-Q00/unity-spark-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "unity-spark-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "serve",
+          "description": "Start the MCP server over stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "UNITY_SPARK_CDP",
+          "description": "Chrome DevTools Protocol endpoint of your signed-in Chromium browser.",
+          "default": "http://127.0.0.1:9222",
+          "isRequired": false
+        },
+        {
+          "name": "UNITY_SPARK_PROFILE",
+          "description": "Optional persistent Chromium profile directory to launch instead of connecting over CDP.",
+          "isRequired": false
+        },
+        {
+          "name": "UNITY_SPARK_SELECTORS_PATH",
+          "description": "Optional path to a selector override JSON file when the Unity Spark UI changes.",
+          "isRequired": false
+        },
+        {
+          "name": "UNITY_SPARK_URL",
+          "description": "Unity Spark base URL.",
+          "default": "https://spark.unity.com",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

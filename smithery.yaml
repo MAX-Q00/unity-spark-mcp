@@ -1,0 +1,39 @@
+# Smithery listing config for unity-spark-mcp (local stdio server).
+# Note: Smithery shut down its accounts, CLI, and hosting on 2026-10-31 and now
+# operates only as a public directory, so this file is kept for compatibility
+# with tooling that still reads smithery.yaml.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      cdpEndpoint:
+        type: string
+        description: Chrome DevTools Protocol endpoint of your signed-in Chromium browser.
+        default: "http://127.0.0.1:9222"
+      profileDir:
+        type: string
+        description: Optional persistent Chromium profile directory to launch instead of connecting over CDP.
+      selectorsPath:
+        type: string
+        description: Optional path to a selector override JSON file.
+      sparkUrl:
+        type: string
+        description: Unity Spark base URL.
+        default: "https://spark.unity.com"
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', 'unity-spark-mcp', 'serve'],
+      env: Object.fromEntries(
+        Object.entries({
+          UNITY_SPARK_CDP: config.cdpEndpoint,
+          UNITY_SPARK_PROFILE: config.profileDir,
+          UNITY_SPARK_SELECTORS_PATH: config.selectorsPath,
+          UNITY_SPARK_URL: config.sparkUrl,
+        }).filter(([, value]) => typeof value === 'string' && value.length > 0),
+      ),
+    })
+  exampleConfig:
+    cdpEndpoint: "http://127.0.0.1:9222"
+    sparkUrl: "https://spark.unity.com"

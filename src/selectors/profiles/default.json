@@ -1,0 +1,300 @@
+{
+  "id": "default",
+  "sparkVersionHint": "0.1.0",
+  "updatedAt": "2026-12-26",
+  "notes": "Default Unity Spark 0.1.x closed-beta profile. Override with --selectors or UNITY_SPARK_SELECTORS_PATH when the DOM changes.",
+  "targets": {
+    "composer": {
+      "description": "Chat prompt composer / message box",
+      "fallbacks": [
+        { "kind": "role", "role": "textbox", "nameRegex": "describe your game|message|prompt|ask", "exact": false },
+        { "kind": "placeholder", "placeholder": "Describe your game" },
+        { "kind": "placeholder", "placeholder": "Describe your game…" },
+        { "kind": "css", "css": "[contenteditable='true']" },
+        { "kind": "css", "css": "textarea" }
+      ],
+      "guards": { "visible": true, "minWidth": 80, "minHeight": 18, "excludeTranscript": true }
+    },
+    "send": {
+      "description": "Send the current prompt",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Send", "exact": true },
+        { "kind": "label", "name": "Send", "exact": true },
+        { "kind": "testid", "testId": "send" },
+        { "kind": "css", "css": "button[aria-label='Send']" }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 16,
+        "exactLabels": ["Send"],
+        "minWidth": 20,
+        "minHeight": 20,
+        "maxWidth": 160,
+        "maxHeight": 72,
+        "roles": ["button"]
+      }
+    },
+    "stopAgent": {
+      "description": "Stop an in-progress assistant turn",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Stop agent", "exact": true },
+        { "kind": "role", "role": "button", "name": "Stop", "exact": true },
+        { "kind": "label", "nameRegex": "^stop( agent)?$", "exact": true },
+        { "kind": "css", "css": "button[aria-label='Stop'], button[aria-label='Stop agent']" }
+      ],
+      "guards": {
+        "visible": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 16,
+        "exactLabels": ["Stop agent", "Stop"],
+        "minWidth": 20,
+        "minHeight": 20,
+        "maxWidth": 180,
+        "maxHeight": 72,
+        "roles": ["button"]
+      }
+    },
+    "approve": {
+      "description": "Approve a plan, permission, or generation",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Approve", "exact": true },
+        { "kind": "role", "role": "button", "name": "Allow once", "exact": true },
+        { "kind": "role", "role": "button", "name": "Run plan", "exact": true },
+        { "kind": "role", "role": "button", "name": "Always allow", "exact": true },
+        { "kind": "label", "nameRegex": "^(approve|allow once|run plan)$" }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 20,
+        "exactLabels": ["Approve", "Allow once", "Run plan", "Always allow"],
+        "minWidth": 24,
+        "minHeight": 20,
+        "maxWidth": 220,
+        "maxHeight": 80,
+        "roles": ["button"]
+      }
+    },
+    "continue": {
+      "description": "Continue an interrupted assistant turn",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Continue", "exact": true },
+        { "kind": "label", "name": "Continue", "exact": true }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 16,
+        "exactLabels": ["Continue"],
+        "minWidth": 24,
+        "minHeight": 20,
+        "maxWidth": 200,
+        "maxHeight": 80,
+        "roles": ["button"]
+      }
+    },
+    "letSparkTest": {
+      "description": "Let the assistant auto-playtest the game",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Let Spark test it", "exact": true },
+        { "kind": "role", "role": "button", "name": "Let it play", "exact": true },
+        { "kind": "text", "textRegex": "^have .+ test it$", "exact": true },
+        { "kind": "label", "nameRegex": "^(let spark test it|let it play)$" }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 32,
+        "exactLabels": ["Let Spark test it", "Let it play"],
+        "minWidth": 24,
+        "minHeight": 20,
+        "maxWidth": 280,
+        "maxHeight": 80,
+        "roles": ["button"]
+      }
+    },
+    "play": {
+      "description": "Enter Play mode",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Play", "exact": true },
+        { "kind": "label", "name": "Play", "exact": true },
+        { "kind": "css", "css": "button[aria-label='Play']" }
+      ],
+      "guards": {
+        "visible": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 12,
+        "exactLabels": ["Play"],
+        "roles": ["button"]
+      }
+    },
+    "stopPlay": {
+      "description": "Leave Play mode",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Stop", "exact": true },
+        { "kind": "css", "css": "button[aria-label='Stop']" }
+      ],
+      "guards": {
+        "visible": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 12,
+        "exactLabels": ["Stop"],
+        "roles": ["button"]
+      }
+    },
+    "createProject": {
+      "description": "Create Project on the Home screen",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "^create project$", "exact": true },
+        { "kind": "text", "textRegex": "^create project$", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 24 }
+    },
+    "projectName": {
+      "description": "Project name field in the create dialog",
+      "fallbacks": [
+        { "kind": "role", "role": "textbox", "nameRegex": "name|project", "exact": false },
+        { "kind": "placeholder", "placeholder": "Project name" },
+        { "kind": "css", "css": "[role='dialog'] input, [role='dialog'] textarea" }
+      ],
+      "guards": { "visible": true, "minWidth": 80 }
+    },
+    "confirmCreate": {
+      "description": "Confirm project creation",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Create", "exact": true },
+        { "kind": "label", "name": "Create", "exact": true }
+      ],
+      "guards": {
+        "visible": true,
+        "strictLabel": true,
+        "exactLabels": ["Create"],
+        "maxLabelLength": 12,
+        "roles": ["button"]
+      }
+    },
+    "searchProjects": {
+      "description": "Search projects on the Home screen",
+      "fallbacks": [
+        { "kind": "role", "role": "searchbox" },
+        { "kind": "placeholder", "placeholder": "Search projects" },
+        { "kind": "css", "css": "input[type='search']" }
+      ],
+      "guards": { "visible": true }
+    },
+    "consoleTab": {
+      "description": "Console window tab",
+      "fallbacks": [
+        { "kind": "role", "role": "tab", "name": "Console", "exact": true },
+        { "kind": "text", "text": "Console", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 16 }
+    },
+    "projectTab": {
+      "description": "Project window tab",
+      "fallbacks": [
+        { "kind": "role", "role": "tab", "name": "Project", "exact": true },
+        { "kind": "text", "text": "Project", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 16 }
+    },
+    "editorLayout": {
+      "description": "Switch to Editor layout",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "editor", "exact": false },
+        { "kind": "text", "text": "Editor", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 20 }
+    },
+    "chatLayout": {
+      "description": "Switch to Chat layout",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "^chat$", "exact": true },
+        { "kind": "text", "text": "Chat", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 12 }
+    },
+    "creditsBadge": {
+      "description": "Toolbar credit balance",
+      "fallbacks": [
+        { "kind": "text", "textRegex": "[\\d,]+\\s*credits", "exact": false },
+        { "kind": "label", "nameRegex": "credits" },
+        { "kind": "css", "css": "[aria-label*='credit' i]" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true }
+    },
+    "manageCredits": {
+      "description": "Open the Manage credits panel",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "credits", "exact": false },
+        { "kind": "text", "textRegex": "credits" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true }
+    },
+    "dismiss": {
+      "description": "Dismiss a tooltip, popover, or banner",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "^(dismiss|close|not now|got it)$", "exact": true },
+        { "kind": "css", "css": "[aria-label='Close'], [aria-label='Dismiss']" }
+      ],
+      "guards": {
+        "visible": true,
+        "excludeTranscript": true,
+        "maxLabelLength": 16,
+        "maxWidth": 80,
+        "maxHeight": 80
+      }
+    },
+    "playtestMenu": {
+      "description": "Playtest mode menu in the composer",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "^playtest$", "exact": true },
+        { "kind": "text", "text": "Playtest", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 16 }
+    },
+    "playtestAuto": {
+      "description": "Auto playtest mode option",
+      "fallbacks": [
+        { "kind": "role", "role": "menuitem", "name": "Auto", "exact": true },
+        { "kind": "role", "role": "option", "name": "Auto", "exact": true },
+        { "kind": "text", "text": "Auto", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 12 }
+    },
+    "fileInput": {
+      "description": "Hidden or visible file input for asset import",
+      "fallbacks": [
+        { "kind": "css", "css": "input[type='file']" }
+      ]
+    },
+    "assetsFolder": {
+      "description": "Assets folder in the Project window",
+      "fallbacks": [
+        { "kind": "text", "text": "Assets", "exact": true },
+        { "kind": "role", "role": "treeitem", "name": "Assets", "exact": true }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 16 }
+    },
+    "homeLink": {
+      "description": "Navigate back to the Home / projects screen",
+      "fallbacks": [
+        { "kind": "role", "role": "link", "nameRegex": "home|projects|unity spark", "exact": false },
+        { "kind": "css", "css": "a[href='/'], a[href*='spark.unity.com']" }
+      ],
+      "guards": { "visible": true }
+    }
+  }
+}
