@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import type { Page } from "playwright";
 import { sleep } from "../util/sleep.js";
 import type {
@@ -211,6 +213,30 @@ export class PlaywrightDomDriver implements DomDriver {
       }
     });
     return { method: "synthetic-drop" };
+  }
+
+  async doubleClickElement(id: string): Promise<void> {
+    const locator = this.page.locator(`[data-unity-spark-mcp-id="${id}"]`).first();
+    await locator.dblclick({ timeout: 8_000 });
+  }
+
+  async clickAndDownload(
+    id: string,
+    outputDir: string,
+    timeoutMs = 120_000,
+  ): Promise<{ path?: string; suggestedFilename?: string }> {
+    const locator = this.page.locator(`[data-unity-spark-mcp-id="${id}"]`).first();
+    const downloadPromise = this.page.waitForEvent("download", { timeout: timeoutMs }).catch(() => undefined);
+    await locator.click({ timeout: 8_000 });
+    const download = await downloadPromise;
+    if (!download) {
+      return {};
+    }
+    await mkdir(outputDir, { recursive: true });
+    const suggestedFilename = download.suggestedFilename();
+    const path = join(outputDir, suggestedFilename || `spark-export-${Date.now()}`);
+    await download.saveAs(path);
+    return { path, suggestedFilename };
   }
 
   async screenshot(options?: ScreenshotOptions): Promise<Buffer> {

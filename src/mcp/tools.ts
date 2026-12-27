@@ -19,6 +19,10 @@ export const MCP_TOOL_NAMES = [
   "spark_recorder_stop",
   "spark_recorder_status",
   "spark_log_procedure",
+  "spark_publish",
+  "spark_list_assets",
+  "spark_read_script",
+  "spark_export_project",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -208,6 +212,59 @@ export function createToolDefinitions(runtime: SparkRuntime): ToolDefinition[] {
           consoleStatus: args.consoleStatus as string | undefined,
           recordingFile: args.recordingFile as string | undefined,
           notes: args.notes as string | undefined,
+        }),
+    },
+    {
+      name: "spark_publish",
+      description:
+        "Publish or update the open project on Unity Play via Spark's Publish dialog. Optional visibility (public/unlisted) and touchControls. dryRun opens and inspects the dialog, reports what would be clicked, closes it, and never publishes.",
+      inputSchema: z.object({
+        visibility: z.enum(["public", "unlisted"]).optional(),
+        touchControls: z.boolean().optional(),
+        dryRun: z.boolean().optional(),
+        timeoutSec: z.number().positive().optional(),
+      }),
+      handler: async (args) =>
+        runtime.publish({
+          visibility: args.visibility as "public" | "unlisted" | undefined,
+          touchControls: args.touchControls as boolean | undefined,
+          dryRun: args.dryRun as boolean | undefined,
+          timeoutSec: args.timeoutSec as number | undefined,
+        }),
+    },
+    {
+      name: "spark_list_assets",
+      description: "List visible files and folders in Spark's Project window (Assets tree/tiles), with optional path and name filter.",
+      inputSchema: z.object({
+        path: z.string().optional(),
+        filter: z.string().optional(),
+      }),
+      handler: async (args) =>
+        runtime.listAssets({
+          path: args.path as string | undefined,
+          filter: args.filter as string | undefined,
+        }),
+    },
+    {
+      name: "spark_read_script",
+      description: "Open a script by name or path from the Project window and return its source text from the Script editor.",
+      inputSchema: z.object({ path: z.string().min(1) }),
+      handler: async (args) => runtime.readScript({ path: String(args.path) }),
+    },
+    {
+      name: "spark_export_project",
+      description:
+        "Locate Spark's Export / Download project action (toolbar or main Menu) and trigger it, saving the download to outputDir. dryRun reports the action that would be clicked without downloading.",
+      inputSchema: z.object({
+        outputDir: z.string().optional(),
+        dryRun: z.boolean().optional(),
+        timeoutSec: z.number().positive().optional(),
+      }),
+      handler: async (args) =>
+        runtime.exportProject({
+          outputDir: args.outputDir as string | undefined,
+          dryRun: args.dryRun as boolean | undefined,
+          timeoutSec: args.timeoutSec as number | undefined,
         }),
     },
   ];

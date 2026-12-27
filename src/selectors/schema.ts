@@ -81,6 +81,18 @@ export const TARGET_IDS = [
   "fileInput",
   "assetsFolder",
   "homeLink",
+  "publishButton",
+  "publishDialog",
+  "publishConfirm",
+  "publishVisibilityPublic",
+  "publishVisibilityUnlisted",
+  "publishTouchControls",
+  "publishRightsConfirm",
+  "mainMenu",
+  "exportProject",
+  "scriptTab",
+  "hierarchyTab",
+  "assetTreeItem",
 ] as const;
 
 export type TargetId = (typeof TARGET_IDS)[number];

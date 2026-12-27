@@ -16,6 +16,16 @@ import { ScreenRecorder } from "../video/recorder.js";
 import { blurScreenshotRegions, type RedactBox } from "../video/redact.js";
 import { parseConsoleText, type ConsoleReport } from "./console.js";
 import { inspectUi, type InspectReport } from "./inspector.js";
+import {
+  exportProject,
+  listAssets,
+  publishProject,
+  readScript,
+  type ExportOptions,
+  type ListAssetsOptions,
+  type PublishOptions,
+  type ReadScriptOptions,
+} from "./project-tools.js";
 import { parseSparkUrl } from "./urls.js";
 
 export interface SparkRuntimeOptions {
@@ -74,6 +84,8 @@ export class SparkRuntime {
       profileDir: this.config.profileDir,
       sparkUrl: this.config.sparkUrl,
       headless: this.config.headless,
+      autoLaunch: this.config.autoLaunch,
+      browserProfileDir: this.config.browserProfileDir,
     });
     this.driver = await this.session.connect();
     this.ownsDriver = true;
@@ -347,6 +359,26 @@ export class SparkRuntime {
       mimeType: type === "jpeg" ? "image/jpeg" : "image/png",
       base64: buffer.toString("base64"),
     };
+  }
+
+  async publish(options: PublishOptions = {}) {
+    const driver = await this.ensureReady();
+    return publishProject(driver, this.getProfile(), options);
+  }
+
+  async listAssets(options: ListAssetsOptions = {}) {
+    const driver = await this.ensureReady();
+    return listAssets(driver, this.getProfile(), options);
+  }
+
+  async readScript(options: ReadScriptOptions) {
+    const driver = await this.ensureReady();
+    return readScript(driver, this.getProfile(), options);
+  }
+
+  async exportProject(options: ExportOptions = {}) {
+    const driver = await this.ensureReady();
+    return exportProject(driver, this.getProfile(), { stateDir: this.config.stateDir }, options);
   }
 
   async logProcedure(entry: ProcedureEntry): Promise<ProcedureEntry> {

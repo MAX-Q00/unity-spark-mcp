@@ -1,7 +1,7 @@
 {
   "id": "default",
   "sparkVersionHint": "0.1.0",
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "notes": "Default Unity Spark 0.1.x closed-beta profile. Override with --selectors or UNITY_SPARK_SELECTORS_PATH when the DOM changes.",
   "targets": {
     "composer": {
@@ -293,6 +293,110 @@
       "fallbacks": [
         { "kind": "role", "role": "link", "nameRegex": "home|projects|unity spark", "exact": false },
         { "kind": "css", "css": "a[href='/'], a[href*='spark.unity.com']" }
+      ],
+      "guards": { "visible": true }
+    },
+    "publishButton": {
+      "description": "Publish button in the top toolbar (opens the Publish dialog)",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Publish", "exact": true },
+        { "kind": "label", "name": "Publish", "exact": true },
+        { "kind": "role", "role": "button", "nameRegex": "^(share|publish|update)$" },
+        { "kind": "testid", "testId": "publish" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "strictLabel": true, "maxLabelLength": 16, "exactLabels": ["Publish", "Share", "Update"], "minWidth": 20, "minHeight": 20, "maxWidth": 200, "maxHeight": 72, "roles": ["button"] }
+    },
+    "publishDialog": {
+      "description": "Publish / Share dialog (only present while open)",
+      "fallbacks": [
+        { "kind": "role", "role": "dialog", "nameRegex": "publish|unity play|share" },
+        { "kind": "css", "css": "[role='dialog'], [role='alertdialog']" }
+      ],
+      "guards": { "visible": true }
+    },
+    "publishConfirm": {
+      "description": "Publish to Unity Play / Update Unity Play confirmation inside the Publish dialog",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "nameRegex": "^(publish to unity play|update unity play)$" },
+        { "kind": "label", "nameRegex": "^(publish to unity play|update unity play)$" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "strictLabel": true, "maxLabelLength": 28, "exactLabels": ["Publish to Unity Play", "Update Unity Play"], "roles": ["button"] }
+    },
+    "publishVisibilityPublic": {
+      "description": "Public visibility option in the Publish dialog",
+      "fallbacks": [
+        { "kind": "role", "role": "radio", "nameRegex": "^public" },
+        { "kind": "role", "role": "option", "nameRegex": "^public" },
+        { "kind": "label", "nameRegex": "^public\\b" }
+      ],
+      "guards": { "visible": true }
+    },
+    "publishVisibilityUnlisted": {
+      "description": "Unlisted visibility option in the Publish dialog",
+      "fallbacks": [
+        { "kind": "role", "role": "radio", "nameRegex": "^unlisted" },
+        { "kind": "role", "role": "option", "nameRegex": "^unlisted" },
+        { "kind": "label", "nameRegex": "^unlisted\\b" }
+      ],
+      "guards": { "visible": true }
+    },
+    "publishTouchControls": {
+      "description": "Touch controls toggle in the Publish dialog",
+      "fallbacks": [
+        { "kind": "role", "role": "switch", "nameRegex": "touch controls" },
+        { "kind": "role", "role": "checkbox", "nameRegex": "touch controls" },
+        { "kind": "label", "nameRegex": "touch controls" }
+      ],
+      "guards": { "visible": true }
+    },
+    "publishRightsConfirm": {
+      "description": "Rights / terms confirmation checkbox required before publishing",
+      "fallbacks": [
+        { "kind": "role", "role": "checkbox", "nameRegex": "rights|terms|confirm" },
+        { "kind": "css", "css": "[role='dialog'] input[type='checkbox'], [role='dialog'] [role='checkbox']" }
+      ],
+      "guards": { "visible": true }
+    },
+    "mainMenu": {
+      "description": "Main application menu button in the top-left toolbar",
+      "fallbacks": [
+        { "kind": "role", "role": "button", "name": "Menu", "exact": true },
+        { "kind": "label", "nameRegex": "^(menu|main menu)$" },
+        { "kind": "css", "css": "button[aria-label='Menu']" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "minWidth": 16, "minHeight": 16, "maxHeight": 80 }
+    },
+    "exportProject": {
+      "description": "Export / Download project action (menu item or button)",
+      "fallbacks": [
+        { "kind": "role", "role": "menuitem", "nameRegex": "^(export|download)( project| game)?" },
+        { "kind": "role", "role": "button", "nameRegex": "^(export|download)( project| game)?" },
+        { "kind": "label", "nameRegex": "export project|download project" }
+      ],
+      "guards": { "visible": true, "excludeTranscript": true, "maxLabelLength": 40 }
+    },
+    "scriptTab": {
+      "description": "Script window tab",
+      "fallbacks": [
+        { "kind": "role", "role": "tab", "nameRegex": "^script" },
+        { "kind": "text", "textRegex": "^script$" }
+      ],
+      "guards": { "visible": true, "roles": ["tab"] }
+    },
+    "hierarchyTab": {
+      "description": "Hierarchy window tab",
+      "fallbacks": [
+        { "kind": "role", "role": "tab", "name": "Hierarchy", "exact": false },
+        { "kind": "text", "textRegex": "^hierarchy$" }
+      ],
+      "guards": { "visible": true, "roles": ["tab"] }
+    },
+    "assetTreeItem": {
+      "description": "Asset or folder entry in the Project window",
+      "fallbacks": [
+        { "kind": "role", "role": "treeitem" },
+        { "kind": "role", "role": "option" },
+        { "kind": "css", "css": "[data-grid-tile] [role='option'], [role='treeitem']" }
       ],
       "guards": { "visible": true }
     }

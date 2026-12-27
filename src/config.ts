@@ -1,3 +1,4 @@
+import { resolveAutoLaunch } from "./browser/launcher.js";
 import { DEFAULT_CDP_ENDPOINT, DEFAULT_CREDIT_WARN_THRESHOLD, DEFAULT_MIN_FREE_BYTES } from "./version.js";
 import { defaultProcedureLogPath, defaultRecordingDir, defaultStateDir } from "./util/paths.js";
 
@@ -12,6 +13,10 @@ export interface RuntimeConfig {
   minFreeBytes: number;
   creditWarnThreshold: number;
   headless: boolean;
+  /** Auto-launch a local Chrome/Edge/Chromium with remote debugging when the CDP endpoint is offline. */
+  autoLaunch: boolean;
+  /** Browser profile directory used by the auto-launcher. */
+  browserProfileDir?: string;
 }
 
 export interface RuntimeConfigInput {
@@ -25,6 +30,8 @@ export interface RuntimeConfigInput {
   minFreeBytes?: number;
   creditWarnThreshold?: number;
   headless?: boolean;
+  autoLaunch?: boolean;
+  browserProfileDir?: string;
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
@@ -49,5 +56,7 @@ export function loadRuntimeConfig(input: RuntimeConfigInput = {}): RuntimeConfig
       input.creditWarnThreshold ??
       parsePositiveInt(process.env.UNITY_SPARK_CREDIT_WARN, DEFAULT_CREDIT_WARN_THRESHOLD),
     headless: input.headless ?? process.env.UNITY_SPARK_HEADLESS === "1",
+    autoLaunch: resolveAutoLaunch(input.autoLaunch),
+    browserProfileDir: input.browserProfileDir ?? process.env.UNITY_SPARK_BROWSER_PROFILE,
   };
 }

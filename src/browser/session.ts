@@ -1,3 +1,4 @@
+import { ensureCdpAvailable } from "./launcher.js";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { BrowserConnectionError } from "../errors.js";
 import { log } from "../logger.js";
@@ -10,6 +11,8 @@ export interface BrowserSessionOptions {
   profileDir?: string;
   sparkUrl?: string;
   headless?: boolean;
+  autoLaunch?: boolean;
+  browserProfileDir?: string;
 }
 
 export class BrowserSession {
@@ -46,7 +49,16 @@ export class BrowserSession {
     if (this.options.profileDir) {
       await this.launchPersistent(this.options.profileDir);
     } else {
-      await this.connectCdp(this.options.cdpEndpoint ?? "http://127.0.0.1:9222");
+      const endpoint = this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
+      await ensureCdpAvailable(endpoint, {
+        autoLaunch: this.options.autoLaunch ?? true,
+        profileDir: this.options.browserProfileDir,
+        sparkUrl: this.options.sparkUrl,
+        headless: this.options.headless,
+      }).catch((error: unknown) => {
+        log.warn("Browser auto-launch failed", { cause: error instanceof Error ? error.message : String(error) });
+      });
+      await this.connectCdp(endpoint);
     }
     if (!this.page || !this.driver) {
       throw new BrowserConnectionError("Failed to attach to a Unity Spark page.");

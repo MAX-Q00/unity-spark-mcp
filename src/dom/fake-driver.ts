@@ -113,6 +113,20 @@ export class FakeDomDriver implements DomDriver {
     return { method: "file-input" };
   }
 
+  downloads: Array<{ id: string; outputDir: string }> = [];
+  downloadResult: { path?: string; suggestedFilename?: string } = {};
+
+  async doubleClickElement(id: string): Promise<void> {
+    this.clicks.push(`dbl:${id}`);
+    await this.clickElement(id);
+  }
+
+  async clickAndDownload(id: string, outputDir: string): Promise<{ path?: string; suggestedFilename?: string }> {
+    await this.clickElement(id);
+    this.downloads.push({ id, outputDir });
+    return this.downloadResult;
+  }
+
   async screenshot(_options?: ScreenshotOptions): Promise<Buffer> {
     return Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",

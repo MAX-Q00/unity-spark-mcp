@@ -62,5 +62,9 @@ export interface DomDriver {
   screenshot(options?: ScreenshotOptions): Promise<Buffer>;
   wait(ms: number): Promise<void>;
   evaluate<T>(fn: string, arg?: unknown): Promise<T>;
+  /** Double-click an element (e.g. to open a script from the Project window). Falls back to clickElement when absent. */
+  doubleClickElement?(id: string): Promise<void>;
+  /** Click an element and save the download it triggers into outputDir. */
+  clickAndDownload?(id: string, outputDir: string, timeoutMs?: number): Promise<{ path?: string; suggestedFilename?: string }>;
   close(): Promise<void>;
 }

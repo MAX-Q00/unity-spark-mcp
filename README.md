@@ -15,7 +15,8 @@ Watch the full build: YOUTUBE_LINK_HERE
 
 ## Why
 
-- **16 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, and procedure logs.
+- **20 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, and exporting the project.
+- **Zero-flag browser launch.** `unity-spark-mcp launch` finds Chrome, Edge, or Chromium on Windows, macOS, or Linux and starts it with remote debugging and a persistent profile. `serve` and every CLI command do the same automatically when the CDP endpoint is offline.
 - **Works with your own browser.** It attaches to a Chrome, Edge, or Chromium window you already signed in to, over the Chrome DevTools Protocol. It never stores passwords and never reads cookies or tokens.
 - **Built for a moving beta.** Every DOM selector lives in a versioned profile with ordered fallbacks (ARIA role, text, `data-testid`, CSS), so a Spark UI change is a JSON override, not a code change.
 - **Safe auto-approve.** `autoApprove` only clicks short, exact action labels such as `Approve`, `Allow once`, `Run plan`, `Continue`, `Let Spark test it`, and `Let it play`. Chat text that merely mentions those words is ignored.
@@ -30,7 +31,17 @@ Watch the full build: YOUTUBE_LINK_HERE
 
 ## Quickstart
 
-1. Start Chrome or Edge with remote debugging, using a separate profile, then sign in to Unity Spark yourself.
+1. Launch a browser for Unity Spark. No manual `--remote-debugging-port` flags are needed:
+
+   ```bash
+   npx -y unity-spark-mcp launch
+   ```
+
+   This finds an installed Chrome, Edge, or Chromium, starts it with remote debugging on port 9222 and the persistent profile `~/.unity-spark-mcp/browser-profile`, and opens https://spark.unity.com. Sign in to Unity Spark yourself the first time; the profile keeps you signed in.
+
+   If you skip this step, `serve` and the other CLI commands auto-launch the browser when nothing is listening on the CDP endpoint. Turn that off with `--no-auto-launch` or `UNITY_SPARK_NO_AUTO_LAUNCH=1`.
+
+   To attach to a browser you started yourself instead, launch it with remote debugging and a separate profile:
 
    macOS / Linux:
 
@@ -144,10 +155,15 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 | `spark_screenshot` | Viewport or full-editor capture with optional redact boxes |
 | `spark_recorder_start` / `spark_recorder_stop` / `spark_recorder_status` | Crash-safe ffmpeg recorder |
 | `spark_log_procedure` | Append a Markdown procedure transcript entry |
+| `spark_publish` | Publish or update the project on Unity Play; optional `visibility` (`public`/`unlisted`), `touchControls`, and `dryRun`. Returns `{ published, playUrl?, statusText? }` |
+| `spark_list_assets` | List visible files and folders in the Project window, with optional `path` and `filter` |
+| `spark_read_script` | Open a script by name or path and return its source text |
+| `spark_export_project` | Find and trigger Spark's Export / Download project action, saving the download to `outputDir`; supports `dryRun` |
 
 ## CLI
 
 ```bash
+npx -y unity-spark-mcp launch
 npx -y unity-spark-mcp serve
 npx -y unity-spark-mcp inspect
 npx -y unity-spark-mcp status
@@ -158,7 +174,15 @@ npx -y unity-spark-mcp run ./examples/spark-pipeline.json
 npx -y unity-spark-mcp record start
 npx -y unity-spark-mcp record stop
 npx -y unity-spark-mcp redact ./examples/redact-manifest.json
+npx -y unity-spark-mcp publish --dry-run
+npx -y unity-spark-mcp publish --visibility unlisted --touch-controls true
+npx -y unity-spark-mcp list-assets --path Assets/Scripts --filter luau
+npx -y unity-spark-mcp read-script Assets/Scripts/Player.luau --raw
+npx -y unity-spark-mcp export --dry-run
+npx -y unity-spark-mcp export --output ./exports
 ```
+
+`publish --dry-run` and `export --dry-run` open the relevant dialog or menu, report the controls and the button that would be clicked, then close it without publishing or downloading.
 
 Global flags:
 
@@ -168,6 +192,7 @@ Global flags:
 | `--profile <dir>` | none | Launch a persistent local Chromium profile instead of CDP |
 | `--selectors <path>` | bundled profile | Override the selector profile |
 | `--spark-url <url>` | `https://spark.unity.com` | Unity Spark base URL |
+| `--no-auto-launch` | auto-launch on | Do not start a browser automatically when the CDP endpoint is offline |
 
 ## Environment variables
 
@@ -183,6 +208,9 @@ Global flags:
 | `UNITY_SPARK_MIN_DISK_BYTES` | 2 GiB | Free-space preflight threshold |
 | `UNITY_SPARK_CREDIT_WARN` | `500` | Credit warning threshold |
 | `UNITY_SPARK_HEADLESS` | unset | Set to `1` to launch the persistent profile headless |
+| `UNITY_SPARK_NO_AUTO_LAUNCH` | unset | Set to `1` to disable automatic browser launch when CDP is offline |
+| `UNITY_SPARK_BROWSER_PROFILE` | `~/.unity-spark-mcp/browser-profile` | Profile directory used by `launch` and auto-launch |
+| `UNITY_SPARK_BROWSER_PATH` | unset | Explicit Chrome/Edge/Chromium executable for `launch` and auto-launch |
 | `UNITY_SPARK_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` (logs go to stderr) |
 | `FFMPEG_PATH` | `ffmpeg` | ffmpeg binary |
 
