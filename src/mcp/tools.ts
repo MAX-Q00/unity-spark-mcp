@@ -39,6 +39,10 @@ export const MCP_TOOL_NAMES = [
   "spark_list_checkpoints",
   "spark_get_spark_console",
   "spark_get_agent_controls",
+  "spark_approve_action",
+  "spark_restore_checkpoint",
+  "spark_delete_save_entry",
+  "spark_set_agent_mode",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -433,6 +437,76 @@ export function createToolDefinitions(runtime: SparkRuntime): ToolDefinition[] {
         "Read-only DOM snapshot of the composer controls (Playtest mode, No questions asked, Model/thinking, Layout), whether the agent looks busy, visible pending approval/continue buttons, and composer file input count. Clicks nothing.",
       inputSchema: z.object({}),
       handler: async () => runtime.getAgentControls(),
+    },
+    {
+      name: "spark_approve_action",
+      description:
+        "Answer a pending Spark approval card (Deny / Allow once / Always allow). action 'allow_once' clicks only 'Allow once' or 'Approve', and only when the card's functionId (React fiber) or title exactly matches an entry in allowFunctions; delete/remove/publish/purchase-type cards are never approved. action 'deny' clicks 'Deny'. Never clicks 'Always allow'. dryRun reports without clicking.",
+      inputSchema: z.object({
+        action: z.enum(["allow_once", "deny"]).optional(),
+        allowFunctions: z.array(z.string()).optional().describe("Exact function ids or card titles that may be approved. Required for allow_once."),
+        index: z.number().int().nonnegative().optional(),
+        dryRun: z.boolean().optional(),
+      }),
+      handler: async (args) =>
+        runtime.approveAction({
+          action: args.action as "allow_once" | "deny" | undefined,
+          allowFunctions: args.allowFunctions as string[] | undefined,
+          index: args.index as number | undefined,
+          dryRun: args.dryRun as boolean | undefined,
+        }),
+    },
+    {
+      name: "spark_restore_checkpoint",
+      description:
+        "Restore the draft to a Change History position via window.spark.changeHistory.restore(position). DESTRUCTIVE: rewrites the draft. Requires confirm: true; refuses while in Play mode or for a position beyond the current head.",
+      inputSchema: z.object({
+        position: z.number().int().nonnegative(),
+        confirm: z.boolean().optional().describe("Must be true to restore"),
+      }),
+      handler: async (args) => runtime.restoreCheckpoint({ position: args.position as number, confirm: args.confirm as boolean | undefined }),
+    },
+    {
+      name: "spark_delete_save_entry",
+      description:
+        "Delete ONE game save-data entry via window.spark.saveData.deleteSaveDataEntry(kind, key). DESTRUCTIVE. Requires confirm: true, the exact key listed in allowKeys, and allowProtected: true when the key is not a test key (no 'qa'/'test'). Blank keys are refused. Never clears all save data.",
+      inputSchema: z.object({
+        key: z.string(),
+        kind: z.string().optional().describe("Save entry kind, default 'kv'"),
+        confirm: z.boolean().optional(),
+        allowKeys: z.array(z.string()).optional(),
+        allowProtected: z.boolean().optional(),
+      }),
+      handler: async (args) =>
+        runtime.deleteSaveEntry({
+          key: String(args.key ?? ""),
+          kind: args.kind as string | undefined,
+          confirm: args.confirm as boolean | undefined,
+          allowKeys: args.allowKeys as string[] | undefined,
+          allowProtected: args.allowProtected as boolean | undefined,
+        }),
+    },
+    {
+      name: "spark_set_agent_mode",
+      description:
+        "Change composer settings with DOM-only clicks on the composer menus: playtestMode (auto/guided/off), noQuestionsAsked (on/off), model, thinking (balanced/deep/quick). agentMode (agent/plan) has no DOM control; Spark uses /mode slash commands, so it is reported as not changed. dryRun opens the menu, lists options, and closes it without selecting.",
+      inputSchema: z.object({
+        playtestMode: z.enum(["auto", "guided", "off"]).optional(),
+        noQuestionsAsked: z.enum(["on", "off"]).optional(),
+        model: z.string().optional(),
+        thinking: z.enum(["balanced", "deep", "quick"]).optional(),
+        agentMode: z.enum(["agent", "plan"]).optional(),
+        dryRun: z.boolean().optional(),
+      }),
+      handler: async (args) =>
+        runtime.setAgentMode({
+          playtestMode: args.playtestMode as "auto" | "guided" | "off" | undefined,
+          noQuestionsAsked: args.noQuestionsAsked as "on" | "off" | undefined,
+          model: args.model as string | undefined,
+          thinking: args.thinking as "balanced" | "deep" | "quick" | undefined,
+          agentMode: args.agentMode as "agent" | "plan" | undefined,
+          dryRun: args.dryRun as boolean | undefined,
+        }),
     },
   ];
 }

@@ -182,6 +182,17 @@ These call Unity Spark's in-page `window.spark` API through a read-only allowlis
 | `spark_get_spark_console` | `observe.console`: level, message, source, repeat count, without switching tabs; optional `level` filter |
 | `spark_get_agent_controls` | DOM snapshot of composer controls (Playtest mode, No questions asked, Model/thinking, Layout), busy state, visible approval/continue buttons, composer file-input count |
 
+### Mutating controls (new)
+
+| Tool | Purpose and safety guards |
+| --- | --- |
+| `spark_approve_action` | Answers a pending Spark approval card (buttons **Deny**, **Allow once**, **Always allow**; card title `Allow <label>?`). `action: "allow_once"` (default) clicks **Allow once**/**Approve** only when the card's `functionId` (read from the React fiber) or title exactly matches an entry in `allowFunctions` (required). Cards whose function or title mentions delete/remove/destroy/clear/publish/purchase are never approved. `action: "deny"` clicks **Deny**. **Always allow** is never clicked. `dryRun` reports without clicking. Errors: `INVALID_ARGUMENT`, `APPROVAL_NOT_ALLOWED`, `NOT_FOUND`, `SELECTOR_NOT_FOUND`. |
+| `spark_restore_checkpoint` | Restores the draft to a Change History `position` via `window.spark.changeHistory.restore(position)`. **Destructive.** Requires `confirm: true` (`CONFIRM_REQUIRED` otherwise, before touching the page). Refuses while in Play mode and positions beyond the current head. Returns head before/after. |
+| `spark_delete_save_entry` | Deletes ONE save-data entry via `window.spark.saveData.deleteSaveDataEntry(kind, key)` (`kind` defaults to `kv`). **Destructive.** Requires `confirm: true`, the exact `key` listed in `allowKeys`, and `allowProtected: true` when the key is not a test key (no `qa`/`test` token). Blank keys are refused. Returns `NOT_FOUND` if the entry does not exist. Never clears all save data. |
+| `spark_set_agent_mode` | DOM-only clicks on the composer menus: `playtestMode` (`auto`/`guided`/`off`), `noQuestionsAsked` (`on`/`off`), `model`, `thinking` (`balanced`/`deep`/`quick`). Menu items are `menuitemradio`. `dryRun` opens the menu, lists options, and closes it with Escape without selecting. `agentMode` (`agent`/`plan`) has no DOM control (Spark uses the local `/mode agent` / `/mode plan` slash commands), so it is reported as not changed. Never sends canvas input. |
+
+The write bridge (`src/spark/mutate-api.ts`) can reach only `changeHistory.restore` and `saveData.deleteSaveDataEntry`; any other write is refused with `SPARK_API_BLOCKED`.
+
 ## MCP resources
 
 Read-only JSON snapshots (`resources/list`, `resources/read`):
@@ -223,7 +234,7 @@ Tool errors return `isError: true` with this envelope:
 { "error": { "code": "CANVAS_INPUT_BLOCKED", "message": "...", "details": {} } }
 ```
 
-Codes: `NOT_CONNECTED`, `AUTH_REQUIRED`, `AGENT_BUSY`, `TIMEOUT`, `SELECTOR_NOT_FOUND`, `CANVAS_INPUT_BLOCKED`, `INVALID_ARGUMENT`, `CONFIRM_REQUIRED`, `NOT_FOUND`, `SPARK_API_UNAVAILABLE`, `SPARK_API_BLOCKED`, `SPARK_API_ERROR`, `DISK_SPACE`, `CREDIT_BUDGET`, `UNKNOWN_TOOL`, `PUBLISH_NOT_APPROVED`, `INTERNAL_ERROR`. Legacy internal codes map to these (`BROWSER_CONNECTION` to `NOT_CONNECTED`, `SELECTOR_MISS` to `SELECTOR_NOT_FOUND`). Note: the envelope changed from `{ "error": "message" }` to `{ "error": { "code", "message" } }`.
+Codes: `NOT_CONNECTED`, `AUTH_REQUIRED`, `AGENT_BUSY`, `TIMEOUT`, `SELECTOR_NOT_FOUND`, `CANVAS_INPUT_BLOCKED`, `INVALID_ARGUMENT`, `CONFIRM_REQUIRED`, `NOT_FOUND`, `SPARK_API_UNAVAILABLE`, `SPARK_API_BLOCKED`, `SPARK_API_ERROR`, `DISK_SPACE`, `CREDIT_BUDGET`, `UNKNOWN_TOOL`, `PUBLISH_NOT_APPROVED`, `APPROVAL_NOT_ALLOWED`, `INTERNAL_ERROR`. Legacy internal codes map to these (`BROWSER_CONNECTION` to `NOT_CONNECTED`, `SELECTOR_MISS` to `SELECTOR_NOT_FOUND`). Note: the envelope changed from `{ "error": "message" }` to `{ "error": { "code", "message" } }`.
 
 ## CLI
 

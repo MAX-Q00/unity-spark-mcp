@@ -28,6 +28,7 @@ import {
 } from "./project-tools.js";
 import { parseSparkUrl } from "./urls.js";
 import * as inspectApi from "./inspect-api.js";
+import * as controls from "./controls.js";
 import {
   clearSaveData,
   detectSparkBanners,
@@ -463,6 +464,22 @@ export class SparkRuntime {
 
   async getAgentControls() {
     return inspectApi.getAgentControls(await this.ensureReady());
+  }
+
+  async approveAction(options: controls.ApproveActionOptions = {}) {
+    return controls.approveAction(await this.ensureReady(), options);
+  }
+
+  async restoreCheckpoint(options: controls.RestoreCheckpointOptions) {
+    return controls.restoreCheckpoint(await this.ensureReady(), options);
+  }
+
+  async deleteSaveEntry(options: controls.DeleteSaveEntryOptions) {
+    return controls.deleteSaveEntry(await this.ensureReady(), options);
+  }
+
+  async setAgentMode(options: controls.SetAgentModeOptions) {
+    return controls.setAgentMode(await this.ensureReady(), options);
   }
 
   async logProcedure(entry: ProcedureEntry): Promise<ProcedureEntry> {

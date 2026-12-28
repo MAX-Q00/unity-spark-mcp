@@ -54,4 +54,8 @@ export const TOOL_ANNOTATIONS: Record<McpToolName, ToolAnnotationsSpec> = {
   spark_list_checkpoints: ro("List change history and markers"),
   spark_get_spark_console: ro("Read Console via window.spark"),
   spark_get_agent_controls: ro("Read agent controls and pending approvals"),
+  spark_approve_action: { title: "Approve or deny a Spark approval card", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  spark_restore_checkpoint: destructive("Restore a Change History checkpoint"),
+  spark_delete_save_entry: destructive("Delete one game save-data entry"),
+  spark_set_agent_mode: add("Set composer agent settings", true),
 };
