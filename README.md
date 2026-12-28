@@ -397,6 +397,6 @@ node dist/cli.js --help
 
 Unit tests mock the Playwright page, so CI does not need a live Unity Spark session.
 
-## Copyright
+## License
 
-© 2026 QuSpace Studios LLC. All rights reserved. See [LICENSE](LICENSE).
+MIT License — © 2026 QuSpace Studios LLC. See [LICENSE](LICENSE).
