@@ -27,6 +27,7 @@ import {
   type ReadScriptOptions,
 } from "./project-tools.js";
 import { parseSparkUrl } from "./urls.js";
+import * as inspectApi from "./inspect-api.js";
 import {
   clearSaveData,
   detectSparkBanners,
@@ -52,6 +53,8 @@ export interface PlaytestOptions {
   inputs?: Array<{ key?: string; holdMs?: number; click?: { x: number; y: number } }>;
   screenshots?: boolean;
   durationSec?: number;
+  /** Required (true) for mode "live" or any inputs: those drive the WebGL canvas. */
+  allowCanvasInput?: boolean;
 }
 
 export class SparkRuntime {
@@ -276,6 +279,13 @@ export class SparkRuntime {
     const driver = await this.ensureReady();
     const profile = this.getProfile();
     const shots: string[] = [];
+    const wantsCanvasInput = options.mode === "live" || (options.inputs?.length ?? 0) > 0;
+    if (wantsCanvasInput && options.allowCanvasInput !== true) {
+      throw new SparkError(
+        "CANVAS_INPUT_BLOCKED",
+        "Refusing canvas input: mode 'live' and inputs send keyboard/mouse/Pointer Lock events to the WebGL canvas, which can lock and move the user's cursor. Use mode 'auto' (Spark's own auto-playtest), or pass allowCanvasInput: true only when the user explicitly asked for canvas input.",
+      );
+    }
     if ((options.mode ?? "auto") === "auto") {
       try {
         await clickTarget(driver, profile, "letSparkTest");
@@ -397,6 +407,62 @@ export class SparkRuntime {
     }
     const driver = await this.ensureReady();
     return clearSaveData(driver, this.getProfile(), options);
+  }
+
+  async getAppState() {
+    return inspectApi.getAppState(await this.ensureReady());
+  }
+
+  async listScripts(options: { filter?: string } = {}) {
+    return inspectApi.listScripts(await this.ensureReady(), options);
+  }
+
+  async getScript(options: { name: string; outline?: boolean; startLine?: number; endLine?: number }) {
+    return inspectApi.getScript(await this.ensureReady(), options);
+  }
+
+  async searchScripts(options: { query: string; limit?: number }) {
+    return inspectApi.searchScripts(await this.ensureReady(), options);
+  }
+
+  async getHierarchy(options: { parentId?: string; query?: string; mode?: "name" | "type"; limit?: number } = {}) {
+    return inspectApi.getHierarchy(await this.ensureReady(), options);
+  }
+
+  async inspectObject(options: { instanceId?: string; name?: string; component?: string }) {
+    return inspectApi.inspectObject(await this.ensureReady(), options);
+  }
+
+  async listLibrary(options: { folderGuid?: string; query?: string; limit?: number } = {}) {
+    return inspectApi.listLibraryAssets(await this.ensureReady(), options);
+  }
+
+  async listChecks(options: { includeSpec?: boolean } = {}) {
+    return inspectApi.listChecks(await this.ensureReady(), options);
+  }
+
+  async validateDraft() {
+    return inspectApi.validateDraft(await this.ensureReady());
+  }
+
+  async listSaveData(options: { prefix?: string; includeValues?: boolean } = {}) {
+    return inspectApi.listSaveData(await this.ensureReady(), options);
+  }
+
+  async getPublishState() {
+    return inspectApi.getPublishState(await this.ensureReady());
+  }
+
+  async listCheckpoints(options: { limit?: number; includeMarkers?: boolean } = {}) {
+    return inspectApi.listCheckpoints(await this.ensureReady(), options);
+  }
+
+  async getSparkConsole(options: { level?: "error" | "warning" | "log" } = {}) {
+    return inspectApi.getSparkConsole(await this.ensureReady(), options);
+  }
+
+  async getAgentControls() {
+    return inspectApi.getAgentControls(await this.ensureReady());
   }
 
   async logProcedure(entry: ProcedureEntry): Promise<ProcedureEntry> {

@@ -149,7 +149,7 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 | `spark_import_assets` | Upload local `.glb`, `.fbx`, `.mp3`, `.wav`, `.png`, and similar files into `Assets/` |
 | `spark_send_prompt` | Submit a prompt with `waitForCompletion`, `autoApprove`, `timeoutSec`, `trackCredits` |
 | `spark_stop_agent` | Abort an active generation |
-| `spark_playtest` | Auto playtest or live Play mode with WASD/Space/clicks and screenshots |
+| `spark_playtest` | Spark auto-playtest (`mode: "auto"`, the default, DOM-only). `mode: "live"` and `inputs` drive the WebGL canvas and are refused with `CANVAS_INPUT_BLOCKED` unless `allowCanvasInput: true` is passed explicitly |
 | `spark_get_console` | Structured Console errors, warnings, and logs |
 | `spark_get_credits` | Daily/plan credit parse, session burn history, budget warning |
 | `spark_screenshot` | Viewport or full-editor capture with optional redact boxes |
@@ -160,6 +160,70 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 | `spark_read_script` | Open a script by name or path and return its source text |
 | `spark_export_project` | Find and trigger Spark's Export / Download project action, saving the download to `outputDir`; supports `dryRun` |
 | `spark_clear_save_data` | Clear the browser-local game save data for the open project (Unity Spark logo > **Clear game save data** > **Clear**). **Irreversible.** Requires `confirm: true`, otherwise it refuses without clicking anything. If the game is in Play mode it returns an error unless `stopIfPlaying: true`, which clicks Stop first. Returns `{ cleared, stoppedPlay, clicked }` |
+
+### Read-only `window.spark` inspection tools (new)
+
+These call Unity Spark's in-page `window.spark` API through a read-only allowlist (`src/spark/api.ts`). They do not click, type, switch tabs, or change the draft. Mutating API methods (checkpoint restore, save-data delete, publish, play-mode toggles, `spark.input.*`) are not reachable through the bridge. If `window.spark` is missing they return `SPARK_API_UNAVAILABLE`.
+
+| Tool | Purpose |
+| --- | --- |
+| `spark_get_app_state` | `app.getAppState`: editor/play state, `isPlaying`, `timeScale`, build info |
+| `spark_list_scripts` | `script.list`: Luau script names, guids, faulty flag; optional `filter` |
+| `spark_get_script` | `script.get`: source by name, `Assets/...` path, or guid, without opening the Script editor; optional `startLine`/`endLine` and `outline` (`script.outline`) |
+| `spark_search_scripts` | `script.search`: script, line, and matching text across all scripts |
+| `spark_get_hierarchy` | `gameObject.getSceneObjectsSummary`, or children of `parentId`, or `query` search by name/component type |
+| `spark_inspect_object` | `gameObject.get` + `component.list` for an object (`instanceId` or `name`); `component` adds that component's property values |
+| `spark_list_library` | `asset.children` (roots: Built-in Assets, My Assets, Built-in Logic, My Logic) or `asset.searchLibrary` with `query` |
+| `spark_list_checks` | `savedCheck.getAll`: saved checks with step counts; `includeSpec` returns step specs |
+| `spark_validate_draft` | `gameplay.validateDraft` plus `observe.errors` script errors |
+| `spark_list_save_data` | `saveData.getSaveDataEntries`: kind, key, size, value; optional `prefix`. Never deletes |
+| `spark_get_publish_state` | `draft.publishState` + `draft.publishActiveJobs`. Never publishes |
+| `spark_list_checkpoints` | `changeHistory.list` + `changeHistory.listMarkers`. Never restores |
+| `spark_get_spark_console` | `observe.console`: level, message, source, repeat count, without switching tabs; optional `level` filter |
+| `spark_get_agent_controls` | DOM snapshot of composer controls (Playtest mode, No questions asked, Model/thinking, Layout), busy state, visible approval/continue buttons, composer file-input count |
+
+## MCP resources
+
+Read-only JSON snapshots (`resources/list`, `resources/read`):
+
+| Resource | Contents |
+| --- | --- |
+| `spark://state` | `spark_status` plus app state |
+| `spark://console` | Console entries via `observe.console` (falls back to the Console tab reader) |
+| `spark://credits` | Credit balance, warning, session history |
+| `spark://scripts` | Luau script list |
+| `spark://script/{name}` | Template: one script's source by name or guid |
+| `spark://hierarchy` | Scene root summary |
+| `spark://assets` | Asset library roots |
+| `spark://checks` | Saved checks |
+| `spark://save-data` | Save data entries |
+| `spark://checkpoints` | Change History entries and markers |
+| `spark://publish-state` | Unity Play / Playground publish state |
+| `spark://agent-controls` | Composer controls and pending approvals |
+
+If the live read fails, the resource body is the structured error envelope.
+
+## MCP prompts
+
+| Prompt | Purpose |
+| --- | --- |
+| `spark_chunked_feature` | One focused feature chunk with scripts, acceptance checks, and lane rules (`goal`, `chunk`, `scripts`, `acceptance`) |
+| `spark_fix_console_errors` | Read Console/script errors, locate them, send one focused fix prompt |
+| `spark_verify_and_cleanup` | Auto-playtest verification, stop Play, remove only test save keys, Edit mode, confirm 100/100 HP |
+| `spark_playtest_no_stall` | Playthrough that advances Continue/Enter, dialogue, card, and modal prompts via the game's editor-only QA runner |
+| `spark_audit_draft` | Read-only audit checklist for the open draft |
+
+## Tool annotations and errors
+
+Every tool is registered with `title` and the four MCP annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Read-only inspection tools set `readOnlyHint: true`; `spark_clear_save_data` and `spark_publish` set `destructiveHint: true`; `spark_publish` sets `openWorldHint: true`.
+
+Tool errors return `isError: true` with this envelope:
+
+```json
+{ "error": { "code": "CANVAS_INPUT_BLOCKED", "message": "...", "details": {} } }
+```
+
+Codes: `NOT_CONNECTED`, `AUTH_REQUIRED`, `AGENT_BUSY`, `TIMEOUT`, `SELECTOR_NOT_FOUND`, `CANVAS_INPUT_BLOCKED`, `INVALID_ARGUMENT`, `CONFIRM_REQUIRED`, `NOT_FOUND`, `SPARK_API_UNAVAILABLE`, `SPARK_API_BLOCKED`, `SPARK_API_ERROR`, `DISK_SPACE`, `CREDIT_BUDGET`, `UNKNOWN_TOOL`, `PUBLISH_NOT_APPROVED`, `INTERNAL_ERROR`. Legacy internal codes map to these (`BROWSER_CONNECTION` to `NOT_CONNECTED`, `SELECTOR_MISS` to `SELECTOR_NOT_FOUND`). Note: the envelope changed from `{ "error": "message" }` to `{ "error": { "code", "message" } }`.
 
 ## CLI
 

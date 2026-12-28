@@ -5,6 +5,10 @@ import { log } from "../logger.js";
 import { SparkRuntime } from "../spark/runtime.js";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "../version.js";
 import { createToolDefinitions } from "./tools.js";
+import { TOOL_ANNOTATIONS } from "./annotations.js";
+import { toStructuredError } from "./error-codes.js";
+import { PROMPT_DEFINITIONS } from "./prompts.js";
+import { registerSparkResources } from "./resources.js";
 
 export interface CreateServerOptions extends RuntimeConfigInput {
   runtime?: SparkRuntime;
@@ -27,9 +31,10 @@ export function createMcpServer(runtime: SparkRuntime): McpServer {
     server.registerTool(
       tool.name,
       {
-        title: tool.name,
+        title: TOOL_ANNOTATIONS[tool.name]?.title ?? tool.name,
         description: tool.description,
         inputSchema: tool.inputSchema,
+        annotations: TOOL_ANNOTATIONS[tool.name],
       },
       async (args) => {
         try {
@@ -38,13 +43,29 @@ export function createMcpServer(runtime: SparkRuntime): McpServer {
             content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
           };
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
           return {
             isError: true,
-            content: [{ type: "text" as const, text: JSON.stringify({ error: message }, null, 2) }],
+            content: [{ type: "text" as const, text: JSON.stringify(toStructuredError(error), null, 2) }],
           };
         }
       },
+    );
+  }
+
+  registerSparkResources(server, runtime);
+
+  for (const prompt of PROMPT_DEFINITIONS) {
+    server.registerPrompt(
+      prompt.name,
+      { title: prompt.title, description: prompt.description, argsSchema: prompt.argsSchema },
+      (args) => ({
+        messages: [
+          {
+            role: "user" as const,
+            content: { type: "text" as const, text: prompt.render((args ?? {}) as Record<string, string | undefined>) },
+          },
+        ],
+      }),
     );
   }
 

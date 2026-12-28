@@ -213,8 +213,8 @@ describe("publish, assets, scripts, export", () => {
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(b), client.connect(a)]);
     const listed = await client.listTools();
-    expect(listed.tools).toHaveLength(21);
-    expect(MCP_TOOL_NAMES).toHaveLength(21);
+    expect(listed.tools).toHaveLength(MCP_TOOL_NAMES.length);
+    expect(MCP_TOOL_NAMES.length).toBeGreaterThanOrEqual(21);
     for (const name of ["spark_publish", "spark_list_assets", "spark_read_script", "spark_export_project"]) {
       expect(listed.tools.map((tool) => tool.name)).toContain(name);
     }

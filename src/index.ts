@@ -10,3 +10,8 @@ export { inspectDiskSpace, assertDiskSpace, formatBytes } from "./video/disk.js"
 export { loadManifest, parseManifest } from "./pipeline/manifest.js";
 export { ProcedureLogger } from "./procedure/logger.js";
 export { PACKAGE_NAME, PACKAGE_VERSION } from "./version.js";
+export { TOOL_ANNOTATIONS } from "./mcp/annotations.js";
+export { SPARK_ERROR_CODES, classifyError, toStructuredError } from "./mcp/error-codes.js";
+export { PROMPT_DEFINITIONS } from "./mcp/prompts.js";
+export { RESOURCE_URIS, SCRIPT_TEMPLATE_URI, readSparkResource } from "./mcp/resources.js";
+export { SPARK_API_READ_ALLOWLIST, callSparkApi } from "./spark/api.js";
