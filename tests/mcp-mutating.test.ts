@@ -314,12 +314,20 @@ describe("spark_set_agent_mode", () => {
     expect(driver.keys).toContain("Escape");
   });
 
-  it("does not change agent/plan mode and requires at least one setting", async () => {
+  it("requires at least one setting and does not expose the no-op agentMode parameter", async () => {
     const { runtime, driver } = await setup();
-    const r = await call(runtime, "spark_set_agent_mode", { agentMode: "plan" });
-    expect(r.body.results.agentMode.changed).toBe(false);
-    expect(driver.clicks.filter((c) => c !== "send")).toHaveLength(0);
     expect((await call(runtime, "spark_set_agent_mode", {})).body.error.code).toBe("INVALID_ARGUMENT");
+    expect(driver.clicks.filter((c) => c !== "send")).toHaveLength(0);
+    const server = createMcpServer(runtime);
+    const client = new Client({ name: "t", version: "0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(b), client.connect(a)]);
+    const tool = (await client.listTools()).tools.find((t) => t.name === "spark_set_agent_mode");
+    const props = (tool?.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
+    expect(Object.keys(props).sort()).toEqual(["dryRun", "model", "noQuestionsAsked", "playtestMode", "thinking"]);
+    // A stray agentMode argument is stripped and changes nothing.
+    const stray = await call(runtime, "spark_set_agent_mode", { agentMode: "plan" });
+    expect(stray.body.error.code).toBe("INVALID_ARGUMENT");
   });
 
   it("never sends canvas key input", async () => {

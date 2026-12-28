@@ -5,7 +5,7 @@ import { SparkError } from "../errors.js";
  * Read-only bridge to Unity Spark's in-page `window.spark` API.
  *
  * Every namespace/method pair below was verified live on spark.unity.com/editor
- * (VAULTBREAK draft, 2026-12-28) by read-only CDP Runtime.evaluate. Only getters
+ * (live editor draft, 2026-12-28) by read-only CDP Runtime.evaluate. Only getters
  * are allowlisted; mutating methods (restore, delete, publish, input, play mode
  * toggles, script writes) are deliberately absent so no caller can reach them
  * through this bridge.

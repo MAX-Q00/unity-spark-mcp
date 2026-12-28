@@ -368,8 +368,91 @@ describe("annotations, structured errors, resources, prompts", () => {
     const chunk = await client.getPrompt({ name: "spark_chunked_feature", arguments: { goal: "Add dash", chunk: "1/2" } });
     const text = (chunk.messages[0]!.content as { text: string }).text;
     expect(text).toContain("Chunk 1/2: Add dash");
-    expect(text).toContain('spells out "Level"');
+    expect(text).toContain("Universal Unity Spark rules");
+    expect(text).not.toContain("Project rules");
     const stall = await client.getPrompt({ name: "spark_playtest_no_stall", arguments: {} });
     expect((stall.messages[0]!.content as { text: string }).text).toContain("CANVAS_INPUT_BLOCKED");
+  });
+});
+
+const GAME_SPECIFIC_TERMS = [
+  /vault\s*break/i,
+  /\b100\s*\/\s*100\s*HP\b/i,
+  /\b100 HP\b/i,
+  /100000/,
+  /10000/,
+  /auto-shoot/i,
+  /god-mode/i,
+  /"LV"/,
+  /Lv\./,
+  /LVL/,
+  /1-33/,
+  /lane rules/i,
+];
+
+describe("bundled prompts are game-agnostic", () => {
+  it("contains no game-specific rules in any prompt text, title, description, or argument description", async () => {
+    const { client } = await setup();
+    const listed = await client.listPrompts();
+    expect(listed.prompts).toHaveLength(5);
+    for (const prompt of PROMPT_DEFINITIONS) {
+      const rendered = prompt.render({});
+      const meta = JSON.stringify({
+        title: prompt.title,
+        description: prompt.description,
+        args: Object.fromEntries(Object.entries(prompt.argsSchema).map(([k, v]) => [k, (v as { description?: string }).description ?? ""])),
+      });
+      const listedMeta = JSON.stringify(listed.prompts.find((x) => x.name === prompt.name));
+      for (const term of GAME_SPECIFIC_TERMS) {
+        expect(rendered, `${prompt.name} render matches ${term}`).not.toMatch(term);
+        expect(meta, `${prompt.name} metadata matches ${term}`).not.toMatch(term);
+        expect(listedMeta, `${prompt.name} listed metadata matches ${term}`).not.toMatch(term);
+      }
+      expect(rendered).toContain("Luau");
+      expect(prompt.argsSchema.projectRules, prompt.name).toBeDefined();
+    }
+  });
+
+  it("appends caller projectRules verbatim to every prompt and omits the section when blank", async () => {
+    const { client } = await setup();
+    const rules = "Keep player max health at the authored value.\nSpell out the difficulty name in UI copy.";
+    for (const prompt of PROMPT_DEFINITIONS) {
+      const withRules = await client.getPrompt({ name: prompt.name, arguments: { goal: "Add dash", projectRules: rules } });
+      const text = (withRules.messages[0]!.content as { text: string }).text;
+      expect(text.endsWith(`Project rules (supplied by the caller):\n${rules}`), prompt.name).toBe(true);
+      const blank = await client.getPrompt({ name: prompt.name, arguments: { goal: "Add dash", projectRules: "   " } });
+      expect((blank.messages[0]!.content as { text: string }).text, prompt.name).not.toContain("Project rules");
+    }
+  });
+});
+
+describe("tool parameter descriptions", () => {
+  it("describes every parameter of every tool", async () => {
+    const { client } = await setup();
+    const tools = (await client.listTools()).tools;
+    expect(tools).toHaveLength(39);
+    const missing: string[] = [];
+    for (const tool of tools) {
+      const props = (tool.inputSchema as { properties?: Record<string, { description?: string }> }).properties ?? {};
+      for (const [name, schema] of Object.entries(props)) {
+        if (!schema.description) missing.push(`${tool.name}.${name}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("recommends the window.spark tool in each DOM / window.spark pair", async () => {
+    const { client } = await setup();
+    const byName = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t.description ?? ""]));
+    for (const [preferred, fallback] of [
+      ["spark_get_spark_console", "spark_get_console"],
+      ["spark_get_script", "spark_read_script"],
+      ["spark_list_library", "spark_list_assets"],
+    ] as const) {
+      expect(byName[preferred]).toMatch(/^Preferred/);
+      expect(byName[preferred]).toContain(fallback);
+      expect(byName[fallback]).toContain("DOM fallback");
+      expect(byName[fallback]).toContain(`Prefer ${preferred}`);
+    }
   });
 });

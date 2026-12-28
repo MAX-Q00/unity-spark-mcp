@@ -13,9 +13,19 @@ npx -y unity-spark-mcp serve
 Watch the full build: YOUTUBE_LINK_HERE
 -->
 
+## Safety & Guardrails
+
+- **Hands-off playtesting.** `spark_playtest` defaults to Spark's own DOM-only auto-playtest (`mode: "auto"`). `mode: "live"` and `inputs` send keyboard, mouse, or Pointer Lock input to the WebGL canvas, so they are refused with `CANVAS_INPUT_BLOCKED` unless `allowCanvasInput: true` is passed explicitly.
+- **Explicit confirmation for destructive actions.** `spark_clear_save_data`, `spark_restore_checkpoint`, and `spark_delete_save_entry` refuse with `CONFIRM_REQUIRED` unless `confirm: true` is passed. `spark_delete_save_entry` also requires the exact key in `allowKeys`, plus `allowProtected: true` for keys that are not test keys.
+- **Allowlisted approvals.** `spark_approve_action` clicks **Allow once** only when the pending card's function id or title exactly matches an entry in `allowFunctions`. Cards about deleting, removing, clearing, publishing, or purchasing are never approved, and **Always allow** is never clicked.
+- **Narrow write bridge.** The `window.spark` write bridge (`src/spark/mutate-api.ts`) can reach only `changeHistory.restore` and `saveData.deleteSaveDataEntry`. Any other write is refused with `SPARK_API_BLOCKED`; the read bridge exposes getters only.
+- **Safe auto-approve.** `autoApprove` only clicks short, exact action labels such as `Approve`, `Allow once`, `Run plan`, `Continue`, `Let Spark test it`, and `Let it play`. Chat text that merely mentions those words is ignored.
+- **Your credentials stay yours.** It attaches to a browser you signed in to yourself, never stores passwords, and never reads cookies or tokens.
+- **Publishing stays a human decision.** `spark_publish` is marked destructive and should be run only after the project owner explicitly approves publishing. Use `dryRun` to inspect the Publish dialog first.
+
 ## Why
 
-- **21 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, exporting the project, and clearing game save data.
+- **39 MCP tools, 11 resources + 1 template, 5 prompts** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, exporting the project, and clearing game save data.
 - **Zero-flag browser launch.** `unity-spark-mcp launch` finds Chrome, Edge, or Chromium on Windows, macOS, or Linux and starts it with remote debugging and a persistent profile. `serve` and every CLI command do the same automatically when the CDP endpoint is offline.
 - **Works with your own browser.** It attaches to a Chrome, Edge, or Chromium window you already signed in to, over the Chrome DevTools Protocol. It never stores passwords and never reads cookies or tokens.
 - **Built for a moving beta.** Every DOM selector lives in a versioned profile with ordered fallbacks (ARIA role, text, `data-testid`, CSS), so a Spark UI change is a JSON override, not a code change.
@@ -62,6 +72,12 @@ Watch the full build: YOUTUBE_LINK_HERE
    ```
 
 3. Add the server to your MCP host (below).
+
+**Try asking your agent…**
+
+- "Audit the open Unity Spark draft: list Console errors, saved checks, scripts, and publish state. Don't change anything."
+- "Use the `spark_chunked_feature` prompt to plan one small feature chunk, then verify it with an auto-playtest."
+- "Read the Console, find the script behind the first error, and send one focused fix prompt."
 
 ## MCP configuration
 
@@ -150,14 +166,14 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 | `spark_send_prompt` | Submit a prompt with `waitForCompletion`, `autoApprove`, `timeoutSec`, `trackCredits` |
 | `spark_stop_agent` | Abort an active generation |
 | `spark_playtest` | Spark auto-playtest (`mode: "auto"`, the default, DOM-only). `mode: "live"` and `inputs` drive the WebGL canvas and are refused with `CANVAS_INPUT_BLOCKED` unless `allowCanvasInput: true` is passed explicitly |
-| `spark_get_console` | Structured Console errors, warnings, and logs |
+| `spark_get_console` | DOM fallback: switches to the Console tab and returns structured errors, warnings, and logs. Prefer `spark_get_spark_console` |
 | `spark_get_credits` | Daily/plan credit parse, session burn history, budget warning |
 | `spark_screenshot` | Viewport or full-editor capture with optional redact boxes |
 | `spark_recorder_start` / `spark_recorder_stop` / `spark_recorder_status` | Crash-safe ffmpeg recorder |
 | `spark_log_procedure` | Append a Markdown procedure transcript entry |
 | `spark_publish` | Publish or update the project on Unity Play; optional `visibility` (`public`/`unlisted`), `touchControls`, and `dryRun`. Returns `{ published, playUrl?, statusText? }` |
-| `spark_list_assets` | List visible files and folders in the Project window, with optional `path` and `filter` |
-| `spark_read_script` | Open a script by name or path and return its source text |
+| `spark_list_assets` | DOM fallback: list visible files and folders in the Project window, with optional `path` and `filter`. Prefer `spark_list_library` |
+| `spark_read_script` | DOM fallback: open a script by name or path in the Script editor and return its source text. Prefer `spark_get_script` |
 | `spark_export_project` | Find and trigger Spark's Export / Download project action, saving the download to `outputDir`; supports `dryRun` |
 | `spark_clear_save_data` | Clear the browser-local game save data for the open project (Unity Spark logo > **Clear game save data** > **Clear**). **Irreversible.** Requires `confirm: true`, otherwise it refuses without clicking anything. If the game is in Play mode it returns an error unless `stopIfPlaying: true`, which clicks Stop first. Returns `{ cleared, stoppedPlay, clicked }` |
 
@@ -169,17 +185,17 @@ These call Unity Spark's in-page `window.spark` API through a read-only allowlis
 | --- | --- |
 | `spark_get_app_state` | `app.getAppState`: editor/play state, `isPlaying`, `timeScale`, build info |
 | `spark_list_scripts` | `script.list`: Luau script names, guids, faulty flag; optional `filter` |
-| `spark_get_script` | `script.get`: source by name, `Assets/...` path, or guid, without opening the Script editor; optional `startLine`/`endLine` and `outline` (`script.outline`) |
+| `spark_get_script` | **Preferred** script reader. `script.get`: source by name, `Assets/...` path, or guid, without opening the Script editor; optional `startLine`/`endLine` and `outline` (`script.outline`). Falls back to `spark_read_script` if `window.spark` is unavailable |
 | `spark_search_scripts` | `script.search`: script, line, and matching text across all scripts |
 | `spark_get_hierarchy` | `gameObject.getSceneObjectsSummary`, or children of `parentId`, or `query` search by name/component type |
 | `spark_inspect_object` | `gameObject.get` + `component.list` for an object (`instanceId` or `name`); `component` adds that component's property values |
-| `spark_list_library` | `asset.children` (roots: Built-in Assets, My Assets, Built-in Logic, My Logic) or `asset.searchLibrary` with `query` |
+| `spark_list_library` | **Preferred** asset lister. `asset.children` (roots: Built-in Assets, My Assets, Built-in Logic, My Logic) or `asset.searchLibrary` with `query`. Falls back to `spark_list_assets` if `window.spark` is unavailable |
 | `spark_list_checks` | `savedCheck.getAll`: saved checks with step counts; `includeSpec` returns step specs |
 | `spark_validate_draft` | `gameplay.validateDraft` plus `observe.errors` script errors |
 | `spark_list_save_data` | `saveData.getSaveDataEntries`: kind, key, size, value; optional `prefix`. Never deletes |
 | `spark_get_publish_state` | `draft.publishState` + `draft.publishActiveJobs`. Never publishes |
 | `spark_list_checkpoints` | `changeHistory.list` + `changeHistory.listMarkers`. Never restores |
-| `spark_get_spark_console` | `observe.console`: level, message, source, repeat count, without switching tabs; optional `level` filter |
+| `spark_get_spark_console` | **Preferred** Console reader. `observe.console`: level, message, source, repeat count, without switching tabs; optional `level` filter. Falls back to `spark_get_console` if `window.spark` is unavailable |
 | `spark_get_agent_controls` | DOM snapshot of composer controls (Playtest mode, No questions asked, Model/thinking, Layout), busy state, visible approval/continue buttons, composer file-input count |
 
 ### Mutating controls (new)
@@ -189,7 +205,7 @@ These call Unity Spark's in-page `window.spark` API through a read-only allowlis
 | `spark_approve_action` | Answers a pending Spark approval card (buttons **Deny**, **Allow once**, **Always allow**; card title `Allow <label>?`). `action: "allow_once"` (default) clicks **Allow once**/**Approve** only when the card's `functionId` (read from the React fiber) or title exactly matches an entry in `allowFunctions` (required). Cards whose function or title mentions delete/remove/destroy/clear/publish/purchase are never approved. `action: "deny"` clicks **Deny**. **Always allow** is never clicked. `dryRun` reports without clicking. Errors: `INVALID_ARGUMENT`, `APPROVAL_NOT_ALLOWED`, `NOT_FOUND`, `SELECTOR_NOT_FOUND`. |
 | `spark_restore_checkpoint` | Restores the draft to a Change History `position` via `window.spark.changeHistory.restore(position)`. **Destructive.** Requires `confirm: true` (`CONFIRM_REQUIRED` otherwise, before touching the page). Refuses while in Play mode and positions beyond the current head. Returns head before/after. |
 | `spark_delete_save_entry` | Deletes ONE save-data entry via `window.spark.saveData.deleteSaveDataEntry(kind, key)` (`kind` defaults to `kv`). **Destructive.** Requires `confirm: true`, the exact `key` listed in `allowKeys`, and `allowProtected: true` when the key is not a test key (no `qa`/`test` token). Blank keys are refused. Returns `NOT_FOUND` if the entry does not exist. Never clears all save data. |
-| `spark_set_agent_mode` | DOM-only clicks on the composer menus: `playtestMode` (`auto`/`guided`/`off`), `noQuestionsAsked` (`on`/`off`), `model`, `thinking` (`balanced`/`deep`/`quick`). Menu items are `menuitemradio`. `dryRun` opens the menu, lists options, and closes it with Escape without selecting. `agentMode` (`agent`/`plan`) has no DOM control (Spark uses the local `/mode agent` / `/mode plan` slash commands), so it is reported as not changed. Never sends canvas input. |
+| `spark_set_agent_mode` | DOM-only clicks on the composer menus: `playtestMode` (`auto`/`guided`/`off`), `noQuestionsAsked` (`on`/`off`), `model`, `thinking` (`balanced`/`deep`/`quick`). Menu items are `menuitemradio`. `dryRun` opens the menu, lists options, and closes it with Escape without selecting. It does not switch Agent/Plan mode: Spark has no composer control for that and uses the local `/mode agent` / `/mode plan` slash commands. Never sends canvas input. |
 
 The write bridge (`src/spark/mutate-api.ts`) can reach only `changeHistory.restore` and `saveData.deleteSaveDataEntry`; any other write is refused with `SPARK_API_BLOCKED`.
 
@@ -218,15 +234,17 @@ If the live read fails, the resource body is the structured error envelope.
 
 | Prompt | Purpose |
 | --- | --- |
-| `spark_chunked_feature` | One focused feature chunk with scripts, acceptance checks, and lane rules (`goal`, `chunk`, `scripts`, `acceptance`) |
-| `spark_fix_console_errors` | Read Console/script errors, locate them, send one focused fix prompt |
-| `spark_verify_and_cleanup` | Auto-playtest verification, stop Play, remove only test save keys, Edit mode, confirm 100/100 HP |
-| `spark_playtest_no_stall` | Playthrough that advances Continue/Enter, dialogue, card, and modal prompts via the game's editor-only QA runner |
-| `spark_audit_draft` | Read-only audit checklist for the open draft |
+| `spark_chunked_feature` | One focused feature chunk with scripts, acceptance checks, and universal Spark rules (`goal`, `chunk`, `scripts`, `acceptance`, optional `projectRules`) |
+| `spark_fix_console_errors` | Read Console/script errors, locate them, send one focused fix prompt (optional `context`, `projectRules`) |
+| `spark_verify_and_cleanup` | Auto-playtest verification, stop Play, remove only test save keys, return to Edit mode, confirm normal starting state (optional `testSaveKeys`, `projectRules`) |
+| `spark_playtest_no_stall` | Playthrough that advances Continue/Enter, dialogue, card, and modal prompts via the game's editor-only QA runner (optional `levels`, `projectRules`) |
+| `spark_audit_draft` | Read-only audit checklist for the open draft (optional `draftId`, `projectRules`) |
+
+Every prompt includes only universal Unity Spark rules (Luau scripts, DOM-only verification, chunked work, preserving authored content, no publishing without the owner's approval). Pass your own game-specific rules in the optional `projectRules` argument; they are appended under **Project rules**.
 
 ## Tool annotations and errors
 
-Every tool is registered with `title` and the four MCP annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Read-only inspection tools set `readOnlyHint: true`; `spark_clear_save_data` and `spark_publish` set `destructiveHint: true`; `spark_publish` sets `openWorldHint: true`.
+Every tool is registered with `title` and the four MCP annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Read-only inspection tools set `readOnlyHint: true`. Five tools set `destructiveHint: true`: `spark_publish`, `spark_clear_save_data`, `spark_approve_action`, `spark_restore_checkpoint`, and `spark_delete_save_entry`. `spark_publish` also sets `openWorldHint: true`.
 
 Tool errors return `isError: true` with this envelope:
 
@@ -352,6 +370,18 @@ The recorder supports:
 - Never scrapes cookies or tokens.
 - Dismisses non-blocking tooltips with `Escape` / dismiss controls before composer typing.
 - Multi-line prompts use `Shift+Enter`.
+
+## Troubleshooting
+
+| Error code | What it means | Fix |
+| --- | --- | --- |
+| `NOT_CONNECTED` | No browser is reachable on the CDP endpoint. | Run `npx -y unity-spark-mcp launch`, or start Chrome/Edge with `--remote-debugging-port=9222`, and check `UNITY_SPARK_CDP` (default `http://127.0.0.1:9222`). |
+| `AUTH_REQUIRED` | The browser is connected, but Unity Spark is not signed in. | Sign in to Unity Spark yourself in that browser window, then retry. The server never signs in for you. |
+| `SPARK_API_UNAVAILABLE` | The open page does not expose `window.spark` (not on an editor draft, or the Spark UI changed). | Open the project in the Spark editor, then retry. For Console, scripts, and assets, use the DOM fallbacks `spark_get_console`, `spark_read_script`, and `spark_list_assets`. |
+| `SELECTOR_NOT_FOUND` | A Spark UI control was not found, usually after a Spark UI update. | Run `npx -y unity-spark-mcp inspect`, copy the missing targets into an override file, and pass `--selectors <file>` or set `UNITY_SPARK_SELECTORS_PATH`. |
+| `CANVAS_INPUT_BLOCKED` | `spark_playtest` was called with `mode: "live"` or `inputs`, which drive the WebGL canvas. | Use `mode: "auto"` (the default). Pass `allowCanvasInput: true` only if the user explicitly wants canvas input. |
+
+No `playwright install` browser download is needed. The server attaches to your existing Chrome, Edge, or Chromium over CDP, or launches an installed browser; it does not use Playwright's bundled browsers.
 
 ## Development
 

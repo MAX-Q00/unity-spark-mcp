@@ -226,7 +226,6 @@ export interface SetAgentModeOptions {
   noQuestionsAsked?: "on" | "off";
   model?: string;
   thinking?: "balanced" | "deep" | "quick";
-  agentMode?: "agent" | "plan";
   dryRun?: boolean;
 }
 
@@ -297,17 +296,11 @@ async function chooseFromMenu(
   return { changed: true, before: current, selected: hit.label, after: after ? labelOf(after) : undefined };
 }
 
-async function readAgentMode(driver: DomDriver): Promise<"plan" | "agent" | undefined> {
-  const snap = await driver.snapshot();
-  const plan = snap.elements.some((e) => e.visible && /^Plan mode/i.test(labelOf(e)));
-  return plan ? "plan" : undefined;
-}
-
 export async function setAgentMode(driver: DomDriver, options: SetAgentModeOptions): Promise<Obj> {
   const dryRun = options.dryRun === true;
   const requested = Object.entries(options).filter(([k, v]) => k !== "dryRun" && v !== undefined);
   if (requested.length === 0) {
-    throw new SparkError("INVALID_ARGUMENT", "Pass at least one of playtestMode, noQuestionsAsked, model, thinking, agentMode.");
+    throw new SparkError("INVALID_ARGUMENT", "Pass at least one of playtestMode, noQuestionsAsked, model, thinking.");
   }
   const results: Obj = {};
   if (options.playtestMode) {
@@ -325,16 +318,6 @@ export async function setAgentMode(driver: DomDriver, options: SetAgentModeOptio
   if (options.thinking) {
     const map = { balanced: /^balanced$/i, deep: /^deep$/i, quick: /^quick$/i } as const;
     results.thinking = await chooseFromMenu(driver, /^model:/i, map[options.thinking], dryRun);
-  }
-  if (options.agentMode) {
-    const current = await readAgentMode(driver);
-    results.agentMode = {
-      changed: false,
-      requested: options.agentMode,
-      current: current ?? "agent (no Plan chip visible)",
-      code: "SELECTOR_NOT_FOUND",
-      note: "No composer control for Agent/Plan mode was found in the DOM. Spark switches modes with the local slash commands /mode agent and /mode plan, which this tool does not type. Nothing was changed.",
-    };
   }
   return { dryRun, results };
 }
