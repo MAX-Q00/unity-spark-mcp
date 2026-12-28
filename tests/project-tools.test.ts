@@ -206,15 +206,15 @@ describe("publish, assets, scripts, export", () => {
     expect(real.file).toBe("/tmp/out/project.zip");
   });
 
-  it("registers 20 MCP tools including the new publish and project tools", async () => {
+  it("registers 21 MCP tools including the new publish and project tools", async () => {
     const { runtime } = await setup();
     const server = createMcpServer(runtime);
     const client = new Client({ name: "t", version: "0" });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(b), client.connect(a)]);
     const listed = await client.listTools();
-    expect(listed.tools).toHaveLength(20);
-    expect(MCP_TOOL_NAMES).toHaveLength(20);
+    expect(listed.tools).toHaveLength(21);
+    expect(MCP_TOOL_NAMES).toHaveLength(21);
     for (const name of ["spark_publish", "spark_list_assets", "spark_read_script", "spark_export_project"]) {
       expect(listed.tools.map((tool) => tool.name)).toContain(name);
     }

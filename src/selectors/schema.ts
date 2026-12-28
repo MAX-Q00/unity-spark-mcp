@@ -93,6 +93,9 @@ export const TARGET_IDS = [
   "scriptTab",
   "hierarchyTab",
   "assetTreeItem",
+  "sparkMenu",
+  "clearSaveData",
+  "clearSaveConfirm",
 ] as const;
 
 export type TargetId = (typeof TARGET_IDS)[number];

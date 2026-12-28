@@ -399,6 +399,99 @@
         { "kind": "css", "css": "[data-grid-tile] [role='option'], [role='treeitem']" }
       ],
       "guards": { "visible": true }
+    },
+    "sparkMenu": {
+      "description": "Unity Spark logo button (top-left) that opens the Unity Spark menu. Docs-based, pending live verification.",
+      "fallbacks": [
+        {
+          "kind": "role",
+          "role": "button",
+          "nameRegex": "^(unity spark( logo| menu)?|spark menu)$"
+        },
+        {
+          "kind": "label",
+          "nameRegex": "^(unity spark( logo| menu)?|spark menu)$"
+        },
+        {
+          "kind": "css",
+          "css": "button[aria-label='Unity Spark'], button[aria-label='Unity Spark menu'], button[aria-label='Unity Spark logo']"
+        }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 24,
+        "exactLabels": ["Unity Spark", "Unity Spark logo", "Unity Spark menu", "Spark menu"],
+        "roles": ["button"],
+        "minWidth": 12,
+        "minHeight": 12,
+        "maxWidth": 240,
+        "maxHeight": 80
+      }
+    },
+    "clearSaveData": {
+      "description": "\"Clear game save data\" item in the Unity Spark menu (disabled while the game runs). Docs-based, pending live verification.",
+      "fallbacks": [
+        {
+          "kind": "role",
+          "role": "menuitem",
+          "name": "Clear game save data",
+          "exact": true
+        },
+        {
+          "kind": "role",
+          "role": "button",
+          "name": "Clear game save data",
+          "exact": true
+        },
+        {
+          "kind": "label",
+          "name": "Clear game save data",
+          "exact": true
+        }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 24,
+        "exactLabels": ["Clear game save data"],
+        "roles": ["menuitem", "button"],
+        "minHeight": 16,
+        "maxHeight": 80
+      }
+    },
+    "clearSaveConfirm": {
+      "description": "\"Clear\" confirmation button in the Clear game save data dialog. Irreversible action; never auto-approved. Docs-based, pending live verification.",
+      "fallbacks": [
+        {
+          "kind": "role",
+          "role": "button",
+          "name": "Clear",
+          "exact": true
+        },
+        {
+          "kind": "label",
+          "name": "Clear",
+          "exact": true
+        }
+      ],
+      "guards": {
+        "visible": true,
+        "enabled": true,
+        "excludeTranscript": true,
+        "strictLabel": true,
+        "maxLabelLength": 8,
+        "exactLabels": ["Clear"],
+        "roles": ["button"],
+        "minWidth": 24,
+        "minHeight": 20,
+        "maxWidth": 200,
+        "maxHeight": 80
+      }
     }
   }
 }

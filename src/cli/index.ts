@@ -207,6 +207,25 @@ export async function runCli(argv = process.argv): Promise<void> {
     });
 
   program
+    .command("clear-save")
+    .description("Clear the browser-local game save data for the open project (irreversible; requires --confirm)")
+    .option("--confirm", "Confirm the irreversible clearing of game save data", false)
+    .option("--stop-if-playing", "Stop Play mode first if the game is running", false)
+    .action(async (opts: { confirm?: boolean; stopIfPlaying?: boolean }, command: Command) => {
+      if (!opts.confirm) {
+        throw new Error(
+          "Refusing to clear game save data: pass --confirm. Clearing game save data is irreversible and deletes the browser-local save data for this project.",
+        );
+      }
+      const runtime = createSparkRuntime(runtimeInput(command.parent?.opts<GlobalOpts>() ?? {}));
+      try {
+        print(await runtime.clearSaveData({ confirm: true, stopIfPlaying: Boolean(opts.stopIfPlaying) }));
+      } finally {
+        await runtime.close();
+      }
+    });
+
+  program
     .command("inspect")
     .description("Run selector health check against the live CDP browser")
     .action(async (_opts: unknown, command: Command) => {

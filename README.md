@@ -15,7 +15,7 @@ Watch the full build: YOUTUBE_LINK_HERE
 
 ## Why
 
-- **20 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, and exporting the project.
+- **21 MCP tools** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, exporting the project, and clearing game save data.
 - **Zero-flag browser launch.** `unity-spark-mcp launch` finds Chrome, Edge, or Chromium on Windows, macOS, or Linux and starts it with remote debugging and a persistent profile. `serve` and every CLI command do the same automatically when the CDP endpoint is offline.
 - **Works with your own browser.** It attaches to a Chrome, Edge, or Chromium window you already signed in to, over the Chrome DevTools Protocol. It never stores passwords and never reads cookies or tokens.
 - **Built for a moving beta.** Every DOM selector lives in a versioned profile with ordered fallbacks (ARIA role, text, `data-testid`, CSS), so a Spark UI change is a JSON override, not a code change.
@@ -141,7 +141,7 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 
 | Tool | Purpose |
 | --- | --- |
-| `spark_status` | Connection state, project URL/IDs, Spark version, busy/idle, credits, Console error count |
+| `spark_status` | Connection state, project URL/IDs, Spark version, busy/idle, credits, Console error count, plus `offline` and `atCapacity` booleans for the Spark "You're offline" and "Unity Spark is at capacity" banners |
 | `spark_inspect_ui` | Selector health check, live button/tab dump, suggested selector updates |
 | `spark_list_projects` | List projects on the Home screen |
 | `spark_create_project` | Create a new project |
@@ -159,6 +159,7 @@ The endpoint is `http://127.0.0.1:3333/mcp` and listens on localhost only.
 | `spark_list_assets` | List visible files and folders in the Project window, with optional `path` and `filter` |
 | `spark_read_script` | Open a script by name or path and return its source text |
 | `spark_export_project` | Find and trigger Spark's Export / Download project action, saving the download to `outputDir`; supports `dryRun` |
+| `spark_clear_save_data` | Clear the browser-local game save data for the open project (Unity Spark logo > **Clear game save data** > **Clear**). **Irreversible.** Requires `confirm: true`, otherwise it refuses without clicking anything. If the game is in Play mode it returns an error unless `stopIfPlaying: true`, which clicks Stop first. Returns `{ cleared, stoppedPlay, clicked }` |
 
 ## CLI
 
@@ -180,9 +181,13 @@ npx -y unity-spark-mcp list-assets --path Assets/Scripts --filter luau
 npx -y unity-spark-mcp read-script Assets/Scripts/Player.luau --raw
 npx -y unity-spark-mcp export --dry-run
 npx -y unity-spark-mcp export --output ./exports
+npx -y unity-spark-mcp clear-save --confirm
+npx -y unity-spark-mcp clear-save --confirm --stop-if-playing
 ```
 
 `publish --dry-run` and `export --dry-run` open the relevant dialog or menu, report the controls and the button that would be clicked, then close it without publishing or downloading.
+
+`clear-save` refuses to do anything unless `--confirm` is passed. Clearing game save data is **irreversible**: it deletes only the save data your game stored in this browser for this project (scene, scripts, assets, and history are untouched), and it cannot be undone. The game must not be running, because **Clear game save data** is unavailable in Play mode; add `--stop-if-playing` to click Stop first. The `sparkMenu`, `clearSaveData`, and `clearSaveConfirm` selectors are docs-based, pending live verification, and safe auto-approve never clicks them.
 
 Global flags:
 

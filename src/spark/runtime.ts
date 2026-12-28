@@ -5,7 +5,7 @@ import { BrowserSession } from "../browser/session.js";
 import type { RuntimeConfig } from "../config.js";
 import { parseCredits, creditDelta, budgetWarning, type CreditBalance } from "../credits/parser.js";
 import type { DomDriver } from "../dom/types.js";
-import { CreditBudgetError, errorMessage } from "../errors.js";
+import { CreditBudgetError, SparkError, errorMessage } from "../errors.js";
 import { log } from "../logger.js";
 import { ProcedureLogger, type ProcedureEntry } from "../procedure/logger.js";
 import { loadSelectorProfile } from "../selectors/loader.js";
@@ -27,6 +27,11 @@ import {
   type ReadScriptOptions,
 } from "./project-tools.js";
 import { parseSparkUrl } from "./urls.js";
+import {
+  clearSaveData,
+  detectSparkBanners,
+  type ClearSaveOptions,
+} from "./clear-save.js";
 
 export interface SparkRuntimeOptions {
   config: RuntimeConfig;
@@ -126,6 +131,7 @@ export class SparkRuntime {
       credits,
       creditWarning: budgetWarning(credits.remaining, this.config.creditWarnThreshold),
       consoleErrorCount: consoleGuess.errorCount,
+      ...detectSparkBanners(snapshot),
       recorder: this.recorder.status(),
     };
   }
@@ -379,6 +385,18 @@ export class SparkRuntime {
   async exportProject(options: ExportOptions = {}) {
     const driver = await this.ensureReady();
     return exportProject(driver, this.getProfile(), { stateDir: this.config.stateDir }, options);
+  }
+
+  async clearSaveData(options: ClearSaveOptions = {}) {
+    if (options.confirm !== true) {
+      // Refuse before touching the browser at all.
+      throw new SparkError(
+        "CONFIRM_REQUIRED",
+        "Refusing to clear game save data: pass confirm: true (CLI: --confirm). Clearing game save data is irreversible and deletes the browser-local save data for this project.",
+      );
+    }
+    const driver = await this.ensureReady();
+    return clearSaveData(driver, this.getProfile(), options);
   }
 
   async logProcedure(entry: ProcedureEntry): Promise<ProcedureEntry> {

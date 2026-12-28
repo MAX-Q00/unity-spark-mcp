@@ -23,6 +23,7 @@ export const MCP_TOOL_NAMES = [
   "spark_list_assets",
   "spark_read_script",
   "spark_export_project",
+  "spark_clear_save_data",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -49,7 +50,7 @@ export function createToolDefinitions(runtime: SparkRuntime): ToolDefinition[] {
   return [
     {
       name: "spark_status",
-      description: "Connection state, active project URL/IDs, Spark version, busy/idle state, credit balance, and Console error count.",
+      description: "Connection state, active project URL/IDs, Spark version, busy/idle state, credit balance, Console error count, and Spark banners (offline, atCapacity).",
       inputSchema: z.object({}),
       handler: async () => runtime.status(),
     },
@@ -265,6 +266,20 @@ export function createToolDefinitions(runtime: SparkRuntime): ToolDefinition[] {
           outputDir: args.outputDir as string | undefined,
           dryRun: args.dryRun as boolean | undefined,
           timeoutSec: args.timeoutSec as number | undefined,
+        }),
+    },
+    {
+      name: "spark_clear_save_data",
+      description:
+        "Clear the browser-local game save data for the open project via the Unity Spark logo menu > Clear game save data > Clear. IRREVERSIBLE. Requires confirm: true (otherwise refuses without clicking). The game must not be running: if it is in Play mode, returns an error unless stopIfPlaying is true, which clicks Stop first. Selectors are docs-based, pending live verification.",
+      inputSchema: z.object({
+        confirm: z.boolean().optional().describe("Must be true to confirm this irreversible action"),
+        stopIfPlaying: z.boolean().optional().describe("Stop Play mode first if the game is running (default false)"),
+      }),
+      handler: async (args) =>
+        runtime.clearSaveData({
+          confirm: args.confirm as boolean | undefined,
+          stopIfPlaying: args.stopIfPlaying as boolean | undefined,
         }),
     },
   ];
