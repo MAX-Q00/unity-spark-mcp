@@ -430,7 +430,7 @@ describe("tool parameter descriptions", () => {
   it("describes every parameter of every tool", async () => {
     const { client } = await setup();
     const tools = (await client.listTools()).tools;
-    expect(tools).toHaveLength(39);
+    expect(tools).toHaveLength(42);
     const missing: string[] = [];
     for (const tool of tools) {
       const props = (tool.inputSchema as { properties?: Record<string, { description?: string }> }).properties ?? {};

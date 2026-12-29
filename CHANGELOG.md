@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `spark_snapshot_save_data` stores full game save data in a new local file without overwriting existing snapshots.
+- `spark_diff_save_data` compares current saves with a snapshot, ignores JSON object field order, flags protected keys, and returns a restore plan.
+- `spark_restore_save_data` removes selected entries created after a snapshot through the existing confirmed and allowlisted deletion path, after creating a backup.
+
+The server now exposes 42 MCP tools, 11 resources + 1 template, and 5 prompts.
+
 ## 0.3.0 - 2026-12-28
 
 ### Added

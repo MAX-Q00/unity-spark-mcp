@@ -345,7 +345,7 @@ describe("mutating tool annotations", () => {
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(b), client.connect(a)]);
     const tools = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t.annotations]));
-    expect(Object.keys(tools)).toHaveLength(39);
+    expect(Object.keys(tools)).toHaveLength(42);
     for (const name of ["spark_approve_action", "spark_restore_checkpoint", "spark_delete_save_entry", "spark_set_agent_mode"]) {
       expect(tools[name]?.readOnlyHint, name).toBe(false);
     }

@@ -29,6 +29,7 @@ import {
 import { parseSparkUrl } from "./urls.js";
 import * as inspectApi from "./inspect-api.js";
 import * as controls from "./controls.js";
+import * as saveSnapshots from "./save-snapshots.js";
 import {
   clearSaveData,
   detectSparkBanners,
@@ -448,6 +449,18 @@ export class SparkRuntime {
 
   async listSaveData(options: { prefix?: string; includeValues?: boolean } = {}) {
     return inspectApi.listSaveData(await this.ensureReady(), options);
+  }
+  async snapshotSaveData(options: saveSnapshots.SnapshotSaveOptions = {}) {
+    return saveSnapshots.snapshotSaveData(await this.ensureReady(), this.config.stateDir, options);
+  }
+
+  async diffSaveData(options: saveSnapshots.DiffSaveOptions) {
+    return saveSnapshots.diffSaveData(await this.ensureReady(), this.config.stateDir, options);
+  }
+
+  async restoreSaveData(options: saveSnapshots.RestoreSaveOptions) {
+    saveSnapshots.assertRestoreRequested(options);
+    return saveSnapshots.restoreSaveData(await this.ensureReady(), this.config.stateDir, options);
   }
 
   async getPublishState() {

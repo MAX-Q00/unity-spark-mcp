@@ -16,7 +16,7 @@ Watch the full build: YOUTUBE_LINK_HERE
 ## Safety & Guardrails
 
 - **Hands-off playtesting.** `spark_playtest` defaults to Spark's own DOM-only auto-playtest (`mode: "auto"`). `mode: "live"` and `inputs` send keyboard, mouse, or Pointer Lock input to the WebGL canvas, so they are refused with `CANVAS_INPUT_BLOCKED` unless `allowCanvasInput: true` is passed explicitly.
-- **Explicit confirmation for destructive actions.** `spark_clear_save_data`, `spark_restore_checkpoint`, and `spark_delete_save_entry` refuse with `CONFIRM_REQUIRED` unless `confirm: true` is passed. `spark_delete_save_entry` also requires the exact key in `allowKeys`, plus `allowProtected: true` for keys that are not test keys.
+- **Explicit confirmation for destructive actions.** `spark_clear_save_data`, `spark_restore_checkpoint`, and `spark_delete_save_entry` refuse with `CONFIRM_REQUIRED` unless `confirm: true` is passed. `spark_delete_save_entry` also requires the exact key in `allowKeys`, plus `allowProtected: true` for keys that are not test keys. `spark_restore_save_data` has the same requirements.
 - **Allowlisted approvals.** `spark_approve_action` clicks **Allow once** only when the pending card's function id or title exactly matches an entry in `allowFunctions`. Cards about deleting, removing, clearing, publishing, or purchasing are never approved, and **Always allow** is never clicked.
 - **Narrow write bridge.** The `window.spark` write bridge (`src/spark/mutate-api.ts`) can reach only `changeHistory.restore` and `saveData.deleteSaveDataEntry`. Any other write is refused with `SPARK_API_BLOCKED`; the read bridge exposes getters only.
 - **Safe auto-approve.** `autoApprove` only clicks short, exact action labels such as `Approve`, `Allow once`, `Run plan`, `Continue`, `Let Spark test it`, and `Let it play`. Chat text that merely mentions those words is ignored.
@@ -25,7 +25,7 @@ Watch the full build: YOUTUBE_LINK_HERE
 
 ## Why
 
-- **39 MCP tools, 11 resources + 1 template, 5 prompts** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, exporting the project, and clearing game save data.
+- **42 MCP tools, 11 resources + 1 template, 5 prompts** covering the Spark loop: status, UI inspection, projects, asset import, prompts, stop, playtest, Console, credits, screenshots, recording, procedure logs, publishing to Unity Play, listing project assets, reading scripts, exporting the project, and clearing game save data.
 - **Zero-flag browser launch.** `unity-spark-mcp launch` finds Chrome, Edge, or Chromium on Windows, macOS, or Linux and starts it with remote debugging and a persistent profile. `serve` and every CLI command do the same automatically when the CDP endpoint is offline.
 - **Works with your own browser.** It attaches to a Chrome, Edge, or Chromium window you already signed in to, over the Chrome DevTools Protocol. It never stores passwords and never reads cookies or tokens.
 - **Built for a moving beta.** Every DOM selector lives in a versioned profile with ordered fallbacks (ARIA role, text, `data-testid`, CSS), so a Spark UI change is a JSON override, not a code change.
@@ -193,6 +193,8 @@ These call Unity Spark's in-page `window.spark` API through a read-only allowlis
 | `spark_list_checks` | `savedCheck.getAll`: saved checks with step counts; `includeSpec` returns step specs |
 | `spark_validate_draft` | `gameplay.validateDraft` plus `observe.errors` script errors |
 | `spark_list_save_data` | `saveData.getSaveDataEntries`: kind, key, size, value; optional `prefix`. Never deletes |
+| `spark_snapshot_save_data` | Write full, untruncated game save data to a new local JSON file before a playtest. Optional `prefix`, `keys`, `outputPath`, and additional `protectedKeys`. Never overwrites a file or changes game saves |
+| `spark_diff_save_data` | Compare current saves with a snapshot and return a restore plan with protected keys flagged. Ignores JSON object field order by default; use `comparison: "exact"` for an exact comparison. Never changes game saves |
 | `spark_get_publish_state` | `draft.publishState` + `draft.publishActiveJobs`. Never publishes |
 | `spark_list_checkpoints` | `changeHistory.list` + `changeHistory.listMarkers`. Never restores |
 | `spark_get_spark_console` | **Preferred** Console reader. `observe.console`: level, message, source, repeat count, without switching tabs; optional `level` filter. Falls back to `spark_get_console` if `window.spark` is unavailable |
@@ -205,9 +207,19 @@ These call Unity Spark's in-page `window.spark` API through a read-only allowlis
 | `spark_approve_action` | Answers a pending Spark approval card (buttons **Deny**, **Allow once**, **Always allow**; card title `Allow <label>?`). `action: "allow_once"` (default) clicks **Allow once**/**Approve** only when the card's `functionId` (read from the React fiber) or title exactly matches an entry in `allowFunctions` (required). Cards whose function or title mentions delete/remove/destroy/clear/publish/purchase are never approved. `action: "deny"` clicks **Deny**. **Always allow** is never clicked. `dryRun` reports without clicking. Errors: `INVALID_ARGUMENT`, `APPROVAL_NOT_ALLOWED`, `NOT_FOUND`, `SELECTOR_NOT_FOUND`. |
 | `spark_restore_checkpoint` | Restores the draft to a Change History `position` via `window.spark.changeHistory.restore(position)`. **Destructive.** Requires `confirm: true` (`CONFIRM_REQUIRED` otherwise, before touching the page). Refuses while in Play mode and positions beyond the current head. Returns head before/after. |
 | `spark_delete_save_entry` | Deletes ONE save-data entry via `window.spark.saveData.deleteSaveDataEntry(kind, key)` (`kind` defaults to `kv`). **Destructive.** Requires `confirm: true`, the exact `key` listed in `allowKeys`, and `allowProtected: true` when the key is not a test key (no `qa`/`test` token). Blank keys are refused. Returns `NOT_FOUND` if the entry does not exist. Never clears all save data. |
+| `spark_restore_save_data` | **Destructive.** Remove selected entries created after a snapshot through the same guarded path as `spark_delete_save_entry`, after writing a local backup. Requires `confirm: true`, `allowKeys`, and `allowProtected: true` for protected keys. Refuses in Play mode or another project. Changed or removed values must be restored separately with user approval |
 | `spark_set_agent_mode` | DOM-only clicks on the composer menus: `playtestMode` (`auto`/`guided`/`off`), `noQuestionsAsked` (`on`/`off`), `model`, `thinking` (`balanced`/`deep`/`quick`). Menu items are `menuitemradio`. `dryRun` opens the menu, lists options, and closes it with Escape without selecting. It does not switch Agent/Plan mode: Spark has no composer control for that and uses the local `/mode agent` / `/mode plan` slash commands. Never sends canvas input. |
 
 The write bridge (`src/spark/mutate-api.ts`) can reach only `changeHistory.restore` and `saveData.deleteSaveDataEntry`; any other write is refused with `SPARK_API_BLOCKED`.
+
+### Save snapshots around playtests
+
+1. Stop the game and call `spark_snapshot_save_data`. Keep the returned `snapshotPath`.
+2. Run the playtest and stop the game.
+3. Call `spark_diff_save_data` with that path. Entries are identified by both `kind` and `key`. JSON objects and arrays stored as strings are compared by content, ignoring object field order and whitespace; array element order still matters. Plain text is compared exactly.
+4. Review `restorePlan`. After the user approves, `spark_restore_save_data` can remove selected newly added entries. Values that must be written back are listed with `method: "manual"`, because this server's write bridge cannot write save values. Run the diff again to verify.
+
+Default snapshots are stored in `save-snapshots/` under the state directory (`UNITY_SPARK_STATE_DIR`, default `~/.unity-spark-mcp`). Relative snapshot paths resolve there; absolute paths are also accepted. Snapshot files contain full save values, so keep them out of shared repositories. Every non-test key is flagged as protected, matching `spark_delete_save_entry`.
 
 ## MCP resources
 
@@ -244,7 +256,7 @@ Every prompt includes only universal Unity Spark rules (Luau scripts, DOM-only v
 
 ## Tool annotations and errors
 
-Every tool is registered with `title` and the four MCP annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Read-only inspection tools set `readOnlyHint: true`. Five tools set `destructiveHint: true`: `spark_publish`, `spark_clear_save_data`, `spark_approve_action`, `spark_restore_checkpoint`, and `spark_delete_save_entry`. `spark_publish` also sets `openWorldHint: true`.
+Every tool is registered with `title` and the four MCP annotation hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Read-only inspection tools set `readOnlyHint: true`. Six tools set `destructiveHint: true`: `spark_publish`, `spark_clear_save_data`, `spark_approve_action`, `spark_restore_checkpoint`, `spark_delete_save_entry`, and `spark_restore_save_data`. `spark_publish` also sets `openWorldHint: true`.
 
 Tool errors return `isError: true` with this envelope:
 
